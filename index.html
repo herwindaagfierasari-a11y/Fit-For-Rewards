@@ -5,14 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fit for Rewards App</title>
     
+    <!-- Memuat Tailwind CSS untuk Desain -->
     <script src="https://cdn.tailwindcss.com"></script>
     
+    <!-- Memuat FontAwesome untuk Ikon -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <!-- Memuat React (Versi Stabil) -->
     <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/@babel/standalone@7.24.0/babel.min.js"></script>
 
+    <!-- HANYA memuat Core dan Realtime Database -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 </head>
@@ -46,13 +50,18 @@
         const profilesRef = db.ref('data/profiles');
         const submissionsRef = db.ref('data/submissions');
 
+        // KOMPONEN UTAMA
         function App() {
             const [profiles, setProfiles] = useState([]);
             const [submissions, setSubmissions] = useState([]);
             const [currentUser, setCurrentUser] = useState(null);
             const [view, setView] = useState('login');
+            
+            // State untuk Login / Register
             const [username, setUsername] = useState('');
             const [password, setPassword] = useState('');
+            const [userGroup, setUserGroup] = useState('Organik'); // Tambahan: Kelompok Karyawan
+            
             const [errorMsg, setErrorMsg] = useState('');
             const [isLoading, setIsLoading] = useState(true);
 
@@ -75,7 +84,7 @@
                     
                     // Auto-create admin jika belum ada
                     if (!fetchedProfiles.find(p => p.username === 'admin')) {
-                        profilesRef.push({ username: 'admin', password: 'adminsehat', role: 'admin', totalPoints: 0 });
+                        profilesRef.push({ username: 'admin', password: 'adminsehat', role: 'admin', totalPoints: 0, group: 'Admin' });
                     }
                 };
                 
@@ -105,6 +114,7 @@
                 if (currentUser) {
                     const updatedProfile = profiles.find(p => p.id === currentUser.id);
                     if (updatedProfile) setCurrentUser(updatedProfile);
+                    // Logout otomatis jika user dihapus oleh admin
                     else handleLogout();
                 }
             }, [profiles]);
@@ -132,8 +142,9 @@
                 }
                 try {
                     const newProfileRef = profilesRef.push();
-                    await newProfileRef.set({ username, password, role: 'user', totalPoints: 0 });
-                    setCurrentUser({ id: newProfileRef.key, username, role: 'user', totalPoints: 0 });
+                    // Simpan group saat mendaftar
+                    await newProfileRef.set({ username, password, role: 'user', group: userGroup, totalPoints: 0 });
+                    setCurrentUser({ id: newProfileRef.key, username, role: 'user', group: userGroup, totalPoints: 0 });
                     setView('dashboard');
                     setUsername('');
                     setPassword('');
@@ -159,7 +170,7 @@
             return (
                 <div>
                     <header className="bg-emerald-600 text-white shadow-md sticky top-0 z-10">
-                        <div className="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+                        <div className="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
                             <div className="flex items-center gap-2">
                                 <i className="fas fa-heartbeat text-2xl"></i>
                                 <h1 className="text-xl font-bold tracking-wide">Fit for Rewards</h1>
@@ -168,7 +179,7 @@
                                 <div className="flex items-center gap-4">
                                     <div className="flex items-center gap-2 bg-emerald-700 px-3 py-1.5 rounded-full text-sm font-medium">
                                         <i className="fas fa-user"></i>
-                                        {currentUser.username} ({currentUser.role === 'admin' ? 'Admin' : 'User'})
+                                        {currentUser.username} ({currentUser.role === 'admin' ? 'Admin' : currentUser.group || 'Organik'})
                                     </div>
                                     <button onClick={handleLogout} className="hover:bg-emerald-700 p-2 rounded-full transition" title="Logout">
                                         <i className="fas fa-sign-out-alt"></i>
@@ -178,18 +189,24 @@
                         </div>
                     </header>
 
-                    <main className="max-w-5xl mx-auto px-4 py-8">
+                    <main className="max-w-6xl mx-auto px-4 py-8">
                         {errorMsg && view === 'login' && <div className="max-w-md mx-auto bg-red-50 text-red-600 p-4 rounded-lg text-sm border border-red-200 mb-4 text-center font-bold">{errorMsg}</div>}
+                        
+                        {/* PASTIKAN onSubmit MENGARAH KE FUNGSI YANG BENAR */}
                         {view === 'login' && <AuthForm type="login" username={username} setUsername={setUsername} password={password} setPassword={setPassword} onSubmit={handleLogin} switchView={() => { setView('register'); setErrorMsg(''); }} />}
-                        {view === 'register' && <AuthForm type="register" username={username} setUsername={setUsername} password={password} setPassword={setPassword} onSubmit={handleRegister} switchView={() => { setView('login'); setErrorMsg(''); }} />}
+                        
+                        {view === 'register' && <AuthForm type="register" username={username} setUsername={setUsername} password={password} setPassword={setPassword} userGroup={userGroup} setUserGroup={setUserGroup} onSubmit={handleRegister} switchView={() => { setView('login'); setErrorMsg(''); }} />}
+                        
                         {view === 'dashboard' && currentUser?.role === 'user' && <UserDashboard currentUser={currentUser} submissions={submissions.filter(s => s.userId === currentUser.id)} profiles={profiles} db={db} />}
+                        
                         {view === 'dashboard' && currentUser?.role === 'admin' && <AdminDashboard submissions={submissions} profiles={profiles} db={db} />}
                     </main>
                 </div>
             );
         }
 
-        function AuthForm({ type, username, setUsername, password, setPassword, onSubmit, switchView }) {
+        // KOMPONEN FORMULIR LOGIN & DAFTAR
+        function AuthForm({ type, username, setUsername, password, setPassword, userGroup, setUserGroup, onSubmit, switchView }) {
             const isLogin = type === 'login';
             return (
                 <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden mt-10 border border-slate-100">
@@ -205,6 +222,17 @@
                             <label className="block text-sm font-medium text-slate-700 mb-1">Username</label>
                             <input type="text" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" required placeholder="Misal: budi_s" />
                         </div>
+                        
+                        {!isLogin && (
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">Status Karyawan</label>
+                                <select value={userGroup} onChange={(e) => setUserGroup(e.target.value)} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                                    <option value="Organik">Organik</option>
+                                    <option value="Mitra">Mitra</option>
+                                </select>
+                            </div>
+                        )}
+
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
                             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" required placeholder="••••••••" />
@@ -218,24 +246,85 @@
             );
         }
 
-        // --- KOMPONEN USER ---
+        // KOMPONEN TAMPILAN LEADERBOARD BERSAMA
+        function LeaderboardView({ profiles, isAdmin }) {
+            let organikUsers = profiles.filter(p => p.role === 'user' && p.group !== 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
+            let mitraUsers = profiles.filter(p => p.role === 'user' && p.group === 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
+
+            // Batasi tampilan jika yang melihat adalah User (Bukan Admin)
+            if (!isAdmin) {
+                organikUsers = organikUsers.slice(0, 3);
+                mitraUsers = mitraUsers.slice(0, 2);
+            }
+
+            const renderTable = (users, type) => (
+                <div className="flex-1 min-w-[300px]">
+                    <div className={`p-4 font-bold text-white text-lg rounded-t-xl ${type === 'Organik' ? 'bg-emerald-600' : 'bg-blue-600'}`}>
+                        <i className={`fas ${type === 'Organik' ? 'fa-leaf' : 'fa-handshake'} mr-2`}></i> Top Rank {type}
+                    </div>
+                    <div className="bg-white border border-t-0 border-slate-200 rounded-b-xl overflow-hidden shadow-sm">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50 border-b border-slate-200">
+                                    <th className="p-3 w-12 text-center font-bold text-slate-500">Rank</th>
+                                    <th className="p-3 font-bold text-slate-500">Username</th>
+                                    <th className="p-3 text-right font-bold text-slate-500">Poin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users.length === 0 ? <tr><td colSpan="3" className="text-center p-6 text-slate-400">Belum ada karyawan.</td></tr> : users.map((user, idx) => {
+                                    const isOrganikTop = type === 'Organik' && idx < 3;
+                                    const isMitraTop = type === 'Mitra' && idx < 2;
+                                    const isTop = isOrganikTop || isMitraTop;
+
+                                    let rankIcon = <span className="font-bold text-slate-400">{idx + 1}</span>;
+                                    if (idx === 0) rankIcon = <i className="fas fa-medal text-yellow-500 text-xl drop-shadow-sm"></i>;
+                                    else if (idx === 1) rankIcon = <i className="fas fa-medal text-slate-400 text-xl drop-shadow-sm"></i>;
+                                    else if (idx === 2 && type === 'Organik') rankIcon = <i className="fas fa-medal text-amber-700 text-xl drop-shadow-sm"></i>;
+
+                                    return (
+                                        <tr key={user.id} className={`border-b border-slate-100 transition ${isTop ? (type === 'Organik' ? 'bg-emerald-50/50 hover:bg-emerald-50' : 'bg-blue-50/50 hover:bg-blue-50') : 'hover:bg-slate-50'}`}>
+                                            <td className="p-3 text-center">{rankIcon}</td>
+                                            <td className={`p-3 font-bold ${isTop ? 'text-slate-800' : 'text-slate-600'}`}>@{user.username}</td>
+                                            <td className={`p-3 text-right font-bold ${isTop ? (type === 'Organik' ? 'text-emerald-700' : 'text-blue-700') : 'text-slate-500'}`}>{user.totalPoints}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="flex flex-wrap gap-6 items-start">
+                    {renderTable(organikUsers, 'Organik')}
+                    {renderTable(mitraUsers, 'Mitra')}
+                </div>
+            );
+        }
+
+        // --- KOMPONEN USER (DASHBOARD KARYAWAN) ---
         function UserDashboard({ currentUser, submissions, profiles, db }) {
+            const [userTab, setUserTab] = useState('aktivitas'); // State tab untuk User
+
             const [activityType, setActivityType] = useState('Aktivitas Fisik');
             const [imageBase64, setImageBase64] = useState('');
             const [isSubmitting, setIsSubmitting] = useState(false);
             const [selectedImage, setSelectedImage] = useState(null);
             
+            // State Notifikasi & Hapus Inline
             const [localMessage, setLocalMessage] = useState('');
             const [deleteConfirmId, setDeleteConfirmId] = useState(null);
             
             const fileInputRef = useRef(null);
 
-            const userProfiles = profiles ? profiles.filter(p => p.role === 'user').sort((a, b) => b.totalPoints - a.totalPoints) : [];
+            const userProfiles = profiles ? profiles.filter(p => p.role === 'user' && p.group === (currentUser.group || 'Organik')).sort((a, b) => b.totalPoints - a.totalPoints) : [];
             const currentUserRank = userProfiles.findIndex(p => p.id === currentUser.id) + 1;
             
             let clusterLabel = '';
-            if (currentUserRank >= 1 && currentUserRank <= 5) clusterLabel = '🏆 Top 5';
-            else if (currentUserRank >= 6 && currentUserRank <= 10) clusterLabel = '⭐ Top 10';
+            if (currentUser.group === 'Mitra' && currentUserRank <= 2 && currentUserRank > 0) clusterLabel = '🏆 Top 2 Mitra';
+            else if (currentUser.group !== 'Mitra' && currentUserRank <= 3 && currentUserRank > 0) clusterLabel = '🏆 Top 3 Organik';
 
             const handleImageChange = (e) => {
                 const file = e.target.files[0];
@@ -328,128 +417,146 @@
             };
 
             return (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="md:col-span-1 space-y-6">
-                        {/* Box Poin Total */}
-                        <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
-                            <div className="relative z-10">
-                                <div className="flex justify-between items-start mb-1">
-                                    <p className="text-emerald-100 font-medium">Total Poin Kamu</p>
-                                    {clusterLabel && <span className="bg-white/20 px-2 py-1 rounded-md text-xs font-bold">{clusterLabel}</span>}
-                                </div>
-                                <div className="flex items-end gap-2">
-                                    <h2 className="text-5xl font-bold">{currentUser.totalPoints || 0}</h2>
-                                    <span className="text-emerald-100 text-lg mb-1">pts</span>
-                                </div>
-                            </div>
-                            <i className="fas fa-trophy absolute -right-4 -bottom-4 text-emerald-400 opacity-30" style={{fontSize: '100px'}}></i>
-                        </div>
-
-                        {/* Form Submit Bukti */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                            <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><i className="fas fa-camera text-emerald-500"></i> Submit Bukti</h3>
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <div>
-                                  <label className="block text-sm font-medium text-slate-700 mb-1">Kategori Aktivitas</label>
-                                  <select 
-                                    value={activityType}
-                                    onChange={(e) => setActivityType(e.target.value)}
-                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-medium text-slate-700"
-                                  >
-                                    <optgroup label="A. DAILY POINT">
-                                      <option value="Aktivitas Fisik">Aktivitas Fisik</option>
-                                      <option value="Pola Makan Sehat">Pola Makan Sehat</option>
-                                      <option value="Minum Air">Minum Air</option>
-                                      <option value="Tidur & Pemulihan">Tidur & Pemulihan</option>
-                                      <option value="Partisipasi Program">Partisipasi Program</option>
-                                    </optgroup>
-                                    <optgroup label="B. BONUS & CHALLENGE POINT">
-                                      <option value="Bonus Ajak Keluarga">Bonus Ajak Keluarga</option>
-                                      <option value="Challenge Juni">Challenge Juni</option>
-                                      <option value="Challenge Juli">Challenge Juli</option>
-                                      <option value="Challenge Agustus">Challenge Agustus</option>
-                                      <option value="Challenge September">Challenge September</option>
-                                      <option value="Challenge Oktober">Challenge Oktober</option>
-                                      <option value="Challenge November">Challenge November</option>
-                                      <option value="Challenge Desember">Challenge Desember</option>
-                                      <option value="Challenge Januari">Challenge Januari</option>
-                                      <option value="Challenge Februari">Challenge Februari</option>
-                                    </optgroup>
-                                  </select>
-                                </div>
-                                <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center relative hover:bg-slate-50 cursor-pointer">
-                                    <input type="file" accept="image/jpeg, image/png" onChange={handleImageChange} ref={fileInputRef} required className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
-                                    {!imageBase64 ? (
-                                        <div className="text-slate-500"><i className="fas fa-image text-3xl mb-2"></i><br/><span className="text-sm">Klik untuk Pilih Foto</span><br/><span className="text-xs text-slate-400 font-medium">(Maks. 5MB, format JPG/PNG)</span></div>
-                                    ) : ( <img src={imageBase64} className="h-32 object-contain mx-auto rounded-lg" /> )}
-                                </div>
-                                
-                                <button type="submit" disabled={isSubmitting || !imageBase64} className={`w-full font-bold py-3 px-4 rounded-lg text-white relative z-20 shadow-md ${isSubmitting || !imageBase64 ? 'bg-slate-300' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
-                                    {isSubmitting ? <><i className="fas fa-spinner fa-spin mr-2"></i> Mengirim...</> : <><i className="fas fa-paper-plane mr-2"></i> Kirim Bukti</>}
-                                </button>
-                                
-                                {localMessage && (
-                                    <div className={`text-sm text-center mt-3 font-bold py-2 px-3 rounded-lg ${localMessage.includes('⚠️') ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
-                                        {localMessage}
-                                    </div>
-                                )}
-
-                                <p className="text-xs text-amber-600 text-center mt-2 font-medium bg-amber-50 py-2 px-2 rounded-lg border border-amber-200">
-                                    <i className="fas fa-info-circle mr-1"></i> Anda sudah yakin? Periksa kembali, bukti yang dikirimkan harus sesuai dengan kategorinya.
-                                </p>
-                            </form>
-                        </div>
+                <div className="space-y-6">
+                    {/* Tab Menu User */}
+                    <div className="flex border-b border-slate-200">
+                        <button onClick={() => setUserTab('aktivitas')} className={`px-6 py-3 font-bold border-b-2 transition ${userTab === 'aktivitas' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
+                            <i className="fas fa-camera mr-2"></i> Beranda Aktivitas
+                        </button>
+                        <button onClick={() => setUserTab('leaderboard')} className={`px-6 py-3 font-bold border-b-2 transition ${userTab === 'leaderboard' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
+                            <i className="fas fa-trophy mr-2"></i> Leadership Board
+                        </button>
                     </div>
 
-                    <div className="md:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-fit">
-                        <h3 className="font-bold text-slate-800 mb-4 border-b pb-2">Riwayat Submission Anda</h3>
-                        {submissions.length === 0 ? <p className="text-center text-slate-400 py-10">Belum ada aktivitas. Yuk mulai gaya hidup sehat!</p> : 
-                            <div className="space-y-4">
-                                {submissions.map(sub => (
-                                    <div key={sub.id} className="flex gap-4 p-4 border rounded-xl bg-slate-50 group hover:shadow-sm transition">
-                                        {sub.evidenceBase64 && sub.evidenceBase64 !== "" ? (
-                                            <img src={sub.evidenceBase64} onClick={() => setSelectedImage(sub.evidenceBase64)} className="w-20 h-20 object-cover rounded-lg cursor-pointer hover:opacity-80 transition shadow-sm" title="Klik untuk memperbesar foto" />
-                                        ) : (
-                                            <div className="w-20 h-20 bg-slate-200 rounded-lg flex flex-col items-center justify-center text-slate-400 px-1 border border-slate-300 shadow-inner">
-                                                {sub.aiNote === "Input Manual oleh Admin" ? (
-                                                    <><i className="fas fa-clipboard-check text-xl mb-1"></i><span className="text-[10px] text-center leading-tight font-bold">Input Admin</span></>
-                                                ) : (
-                                                    <><i className="fas fa-image-slash text-xl mb-1 opacity-50"></i><span className="text-[10px] text-center leading-tight font-bold">Foto Dihapus<br/>Admin</span></>
-                                                )}
-                                            </div>
-                                        )}
-                                        <div className="flex-1">
-                                            <div className="flex justify-between items-start">
-                                                <div>
-                                                    <h4 className="font-bold text-slate-800">{sub.activity}</h4>
-                                                    <p className="text-xs text-slate-500 mb-2">{new Date(sub.timestamp).toLocaleString('id-ID')}</p>
-                                                    <span className={`text-xs font-bold px-2 py-1 rounded inline-block shadow-sm ${sub.status === 'pending' ? 'bg-amber-100 text-amber-700' : sub.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                                                        {sub.status === 'approved' ? `Disetujui (+${sub.pointsAwarded} Pts)` : sub.status === 'pending' ? '⏳ Menunggu Validasi Admin' : '❌ Ditolak Admin'}
-                                                    </span>
-                                                </div>
-                                                
-                                                {sub.status === 'pending' && (
-                                                    deleteConfirmId === sub.id ? (
-                                                        <div className="flex flex-col gap-1 items-end z-10 relative">
-                                                            <span className="text-[10px] text-red-500 font-bold bg-red-50 px-2 rounded">Yakin hapus?</span>
-                                                            <div className="flex gap-1">
-                                                                <button onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-3 py-1.5 rounded shadow-sm transition">Ya</button>
-                                                                <button onClick={(e) => { e.stopPropagation(); setDeleteConfirmId(null); }} className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-3 py-1.5 rounded shadow-sm transition">Batal</button>
-                                                            </div>
-                                                        </div>
-                                                    ) : (
-                                                        <button onClick={(e) => handleDelete(sub.id, e)} className="text-red-400 hover:text-white hover:bg-red-500 p-3 rounded-lg transition shadow-sm z-10 relative bg-white border border-red-100" title="Batalkan/Hapus Submission">
-                                                            <i className="fas fa-trash-alt"></i> Hapus
-                                                        </button>
-                                                    )
-                                                )}
-                                            </div>
+                    {userTab === 'leaderboard' && (
+                        <LeaderboardView profiles={profiles} isAdmin={false} />
+                    )}
+
+                    {userTab === 'aktivitas' && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div className="md:col-span-1 space-y-6">
+                                {/* Box Poin Total */}
+                                <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                                    <div className="relative z-10">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <p className="text-emerald-100 font-medium">Total Poin Kamu</p>
+                                            {clusterLabel && <span className="bg-white/20 px-2 py-1 rounded-md text-xs font-bold">{clusterLabel}</span>}
+                                        </div>
+                                        <div className="flex items-end gap-2">
+                                            <h2 className="text-5xl font-bold">{currentUser.totalPoints || 0}</h2>
+                                            <span className="text-emerald-100 text-lg mb-1">pts</span>
                                         </div>
                                     </div>
-                                ))}
+                                    <i className="fas fa-trophy absolute -right-4 -bottom-4 text-emerald-400 opacity-30" style={{fontSize: '100px'}}></i>
+                                </div>
+
+                                {/* Form Submit Bukti */}
+                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                                    <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><i className="fas fa-camera text-emerald-500"></i> Submit Bukti</h3>
+                                    <form onSubmit={handleSubmit} className="space-y-4">
+                                        <div>
+                                          <label className="block text-sm font-medium text-slate-700 mb-1">Kategori Aktivitas</label>
+                                          <select 
+                                            value={activityType}
+                                            onChange={(e) => setActivityType(e.target.value)}
+                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-medium text-slate-700"
+                                          >
+                                            <optgroup label="A. DAILY POINT">
+                                              <option value="Aktivitas Fisik">Aktivitas Fisik</option>
+                                              <option value="Pola Makan Sehat">Pola Makan Sehat</option>
+                                              <option value="Minum Air">Minum Air</option>
+                                              <option value="Tidur & Pemulihan">Tidur & Pemulihan</option>
+                                              <option value="Partisipasi Program">Partisipasi Program</option>
+                                            </optgroup>
+                                            <optgroup label="B. BONUS & CHALLENGE POINT">
+                                              <option value="Bonus Ajak Keluarga">Bonus Ajak Keluarga</option>
+                                              <option value="Challenge Juni">Challenge Juni</option>
+                                              <option value="Challenge Juli">Challenge Juli</option>
+                                              <option value="Challenge Agustus">Challenge Agustus</option>
+                                              <option value="Challenge September">Challenge September</option>
+                                              <option value="Challenge Oktober">Challenge Oktober</option>
+                                              <option value="Challenge November">Challenge November</option>
+                                              <option value="Challenge Desember">Challenge Desember</option>
+                                              <option value="Challenge Januari">Challenge Januari</option>
+                                              <option value="Challenge Februari">Challenge Februari</option>
+                                            </optgroup>
+                                          </select>
+                                        </div>
+                                        <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center relative hover:bg-slate-50 cursor-pointer">
+                                            <input type="file" accept="image/jpeg, image/png" onChange={handleImageChange} ref={fileInputRef} required className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
+                                            {!imageBase64 ? (
+                                                <div className="text-slate-500"><i className="fas fa-image text-3xl mb-2"></i><br/><span className="text-sm">Klik untuk Pilih Foto</span><br/><span className="text-xs text-slate-400 font-medium">(Maks. 5MB, format JPG/PNG)</span></div>
+                                            ) : ( <img src={imageBase64} className="h-32 object-contain mx-auto rounded-lg" /> )}
+                                        </div>
+                                        
+                                        <button type="submit" disabled={isSubmitting || !imageBase64} className={`w-full font-bold py-3 px-4 rounded-lg text-white relative z-20 shadow-md ${isSubmitting || !imageBase64 ? 'bg-slate-300' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
+                                            {isSubmitting ? <><i className="fas fa-spinner fa-spin mr-2"></i> Mengirim...</> : <><i className="fas fa-paper-plane mr-2"></i> Kirim Bukti</>}
+                                        </button>
+                                        
+                                        {localMessage && (
+                                            <div className={`text-sm text-center mt-3 font-bold py-2 px-3 rounded-lg ${localMessage.includes('⚠️') ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
+                                                {localMessage}
+                                            </div>
+                                        )}
+
+                                        <p className="text-xs text-amber-600 text-center mt-2 font-medium bg-amber-50 py-2 px-2 rounded-lg border border-amber-200">
+                                            <i className="fas fa-info-circle mr-1"></i> Anda sudah yakin? Periksa kembali, bukti yang dikirimkan harus sesuai dengan kategorinya.
+                                        </p>
+                                    </form>
+                                </div>
                             </div>
-                        }
-                    </div>
+
+                            <div className="md:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-fit">
+                                <h3 className="font-bold text-slate-800 mb-4 border-b pb-2">Riwayat Submission Anda</h3>
+                                {submissions.length === 0 ? <p className="text-center text-slate-400 py-10">Belum ada aktivitas. Yuk mulai gaya hidup sehat!</p> : 
+                                    <div className="space-y-4">
+                                        {submissions.map(sub => (
+                                            <div key={sub.id} className="flex gap-4 p-4 border rounded-xl bg-slate-50 group hover:shadow-sm transition">
+                                                {sub.evidenceBase64 && sub.evidenceBase64 !== "" ? (
+                                                    <img src={sub.evidenceBase64} onClick={() => setSelectedImage(sub.evidenceBase64)} className="w-20 h-20 object-cover rounded-lg cursor-pointer hover:opacity-80 transition shadow-sm" title="Klik untuk memperbesar foto" />
+                                                ) : (
+                                                    <div className="w-20 h-20 bg-slate-200 rounded-lg flex flex-col items-center justify-center text-slate-400 px-1 border border-slate-300 shadow-inner">
+                                                        {sub.aiNote === "Input Manual oleh Admin" ? (
+                                                            <><i className="fas fa-clipboard-check text-xl mb-1"></i><span className="text-[10px] text-center leading-tight font-bold">Input Admin</span></>
+                                                        ) : (
+                                                            <><i className="fas fa-image-slash text-xl mb-1 opacity-50"></i><span className="text-[10px] text-center leading-tight font-bold">Foto Dihapus<br/>Admin</span></>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                <div className="flex-1">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <h4 className="font-bold text-slate-800">{sub.activity}</h4>
+                                                            <p className="text-xs text-slate-500 mb-2">{new Date(sub.timestamp).toLocaleString('id-ID')}</p>
+                                                            <span className={`text-xs font-bold px-2 py-1 rounded inline-block shadow-sm ${sub.status === 'pending' ? 'bg-amber-100 text-amber-700' : sub.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                                                                {sub.status === 'approved' ? `Disetujui (+${sub.pointsAwarded} Pts)` : sub.status === 'pending' ? '⏳ Menunggu Validasi Admin' : '❌ Ditolak Admin'}
+                                                            </span>
+                                                        </div>
+                                                        
+                                                        {sub.status === 'pending' && (
+                                                            deleteConfirmId === sub.id ? (
+                                                                <div className="flex flex-col gap-1 items-end z-10 relative">
+                                                                    <span className="text-[10px] text-red-500 font-bold bg-red-50 px-2 rounded">Yakin hapus?</span>
+                                                                    <div className="flex gap-1">
+                                                                        <button onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-3 py-1.5 rounded shadow-sm transition">Ya</button>
+                                                                        <button onClick={(e) => { e.stopPropagation(); setDeleteConfirmId(null); }} className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-3 py-1.5 rounded shadow-sm transition">Batal</button>
+                                                                    </div>
+                                                                </div>
+                                                            ) : (
+                                                                <button onClick={(e) => handleDelete(sub.id, e)} className="text-red-400 hover:text-white hover:bg-red-500 p-3 rounded-lg transition shadow-sm z-10 relative bg-white border border-red-100" title="Batalkan/Hapus Submission">
+                                                                    <i className="fas fa-trash-alt"></i> Hapus
+                                                                </button>
+                                                            )
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    )}
 
                     {/* Pop-up Perbesar Gambar */}
                     {selectedImage && (
@@ -479,8 +586,11 @@
             const [adminMessage, setAdminMessage] = useState('');
             const [showConfirmClean, setShowConfirmClean] = useState(false);
             
-            const [editPasswordUser, setEditPasswordUser] = useState(null);
+            // State Edit User (Password & Group digabung)
+            const [editUser, setEditUser] = useState(null); 
             const [newPasswordInput, setNewPasswordInput] = useState('');
+            const [newGroupInput, setNewGroupInput] = useState('Organik'); 
+            
             const [deleteUserConfirm, setDeleteUserConfirm] = useState(null);
             const [deleteHistoryConfirmId, setDeleteHistoryConfirmId] = useState(null);
 
@@ -596,29 +706,34 @@
                 }
             };
 
-            const initiateEditPassword = (user) => {
-                setEditPasswordUser(user);
-                setNewPasswordInput('');
+            // FUNGSI MANAJEMEN USER (SATU VERSI)
+            const initiateEditUser = (user) => {
+                setEditUser(user);
+                setNewPasswordInput(user.password || '');
+                setNewGroupInput(user.group || 'Organik');
                 setDeleteUserConfirm(null);
             };
 
-            const confirmEditPassword = async () => {
+            const confirmEditUser = async () => {
                 if (newPasswordInput && newPasswordInput.trim() !== '') {
                     try {
-                        await db.ref('data/profiles/' + editPasswordUser.id).update({ password: newPasswordInput.trim() });
-                        setAdminMessage(`✅ Password untuk @${editPasswordUser.username} berhasil diubah!`);
+                        await db.ref('data/profiles/' + editUser.id).update({ 
+                            password: newPasswordInput.trim(),
+                            group: newGroupInput
+                        });
+                        setAdminMessage(`✅ Data akun @${editUser.username} berhasil diubah!`);
                         setTimeout(() => setAdminMessage(''), 4000);
                     } catch (err) {
-                        setAdminMessage("⚠️ Gagal mengubah password.");
+                        setAdminMessage("⚠️ Gagal mengubah data.");
                         setTimeout(() => setAdminMessage(''), 4000);
                     }
                 }
-                setEditPasswordUser(null);
+                setEditUser(null);
             };
 
             const initiateDeleteUser = (user) => {
                 setDeleteUserConfirm(user);
-                setEditPasswordUser(null); 
+                setEditUser(null); 
             };
 
             const confirmDeleteUser = async () => {
@@ -656,44 +771,6 @@
                     setTimeout(() => setAdminMessage(''), 4000);
                 }
                 setDeleteHistoryConfirmId(null);
-            };
-
-            // DEVELOPMENT BARU: Fungsi untuk ekspor seluruh riwayat ke file CSV Excel
-            const exportToCSV = () => {
-                if (historySubs.length === 0) {
-                    setAdminMessage("⚠️ Tidak ada data riwayat untuk diunduh.");
-                    setTimeout(() => setAdminMessage(''), 4000);
-                    return;
-                }
-
-                // Header kolom di tabel excel
-                let csvContent = "\uFEFF"; // BOM untuk mendeteksi karakter UTF-8 di Excel secara otomatis
-                csvContent += "Tanggal & Waktu,Username Karyawan,Kategori Aktivitas,Poin Diberikan,Status Laporan,Keterangan\n";
-
-                // Memasukkan setiap baris riwayat data
-                historySubs.forEach(sub => {
-                    const datetime = new Date(sub.timestamp).toLocaleString('id-ID').replace(/,/g, '');
-                    const uName = `@${sub.username}`;
-                    const act = sub.activity.replace(/,/g, '-');
-                    const pts = sub.pointsAwarded;
-                    const stat = sub.status === 'approved' ? 'Disetujui' : 'Ditolak';
-                    const note = sub.aiNote ? sub.aiNote : (sub.evidenceBase64 === "" ? "Foto sudah dibersihkan" : "Ada Lampiran Foto");
-
-                    csvContent += `"${datetime}","${uName}","${act}","${pts}","${stat}","${note}"\n`;
-                });
-
-                // Proses pembuatan file download browser
-                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement("a");
-                link.setAttribute("href", url);
-                link.setAttribute("download", `Rekap_Riwayat_FitRewards_${new Date().toISOString().split('T')[0]}.csv`);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-
-                setAdminMessage("📊 Berhasil mengunduh Excel Rekap Riwayat!");
-                setTimeout(() => setAdminMessage(''), 4000);
             };
 
             return (
@@ -791,27 +868,16 @@
                         {/* TAB RIWAYAT VALIDASI */}
                         {activeTab === 'history' && (
                             <div className="space-y-6">
-                                {/* Baris Kolom Pencarian + Tombol Cetak Excel */}
-                                <div className="flex flex-col sm:flex-row gap-4 max-w-3xl mx-auto items-center justify-between">
-                                    <div className="relative flex-1 w-full">
-                                        <i className="fas fa-search absolute left-4 top-4 text-slate-400"></i>
-                                        <input 
-                                            type="text" 
-                                            placeholder="Cari berdasarkan username Karyawan atau aktivitas..." 
-                                            value={searchHistory}
-                                            onChange={(e) => setSearchHistory(e.target.value)}
-                                            className="w-full pl-11 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm"
-                                        />
-                                    </div>
-                                    <button 
-                                        onClick={exportToCSV}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 w-full sm:w-auto justify-center"
-                                        title="Unduh seluruh data riwayat ke Excel (CSV)"
-                                    >
-                                        <i className="fas fa-file-excel text-lg"></i> Unduh Excel (CSV)
-                                    </button>
+                                <div className="relative max-w-2xl mx-auto">
+                                    <i className="fas fa-search absolute left-4 top-4 text-slate-400"></i>
+                                    <input 
+                                        type="text" 
+                                        placeholder="Cari berdasarkan username Karyawan atau aktivitas..." 
+                                        value={searchHistory}
+                                        onChange={(e) => setSearchHistory(e.target.value)}
+                                        className="w-full pl-11 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm"
+                                    />
                                 </div>
-
                                 {sortedHistoryUsers.length === 0 ? (
                                     <div className="text-center py-10 text-slate-500">
                                         <i className="fas fa-folder-open text-4xl mb-3 text-slate-300"></i>
@@ -871,28 +937,9 @@
                             </div>
                         )}
                         
-                        {/* TAB LEADERBOARD */}
+                        {/* TAB LEADERBOARD BERSAMA */}
                         {activeTab === 'leaderboard' && (
-                            <div className="max-w-3xl mx-auto overflow-x-auto border border-slate-200 rounded-xl bg-white">
-                                <table className="w-full text-left border-collapse">
-                                    <thead><tr className="bg-slate-50 border-b border-slate-200"><th className="p-4 w-16 text-center font-bold text-slate-600">Rank</th><th className="p-4 font-bold text-slate-600">Username</th><th className="p-4 text-right font-bold text-slate-600">Total Poin</th></tr></thead>
-                                    <tbody>
-                                        {userProfiles.length === 0 ? <tr><td colSpan="3" className="text-center p-8 text-slate-400 font-medium">Belum ada karyawan yang terdaftar.</td></tr> : userProfiles.map((user, idx) => {
-                                            let rankIcon = <span className="font-bold text-slate-400 text-lg">{idx + 1}</span>;
-                                            if (idx === 0) rankIcon = <i className="fas fa-medal text-yellow-500 text-2xl drop-shadow-sm"></i>;
-                                            else if (idx === 1) rankIcon = <i className="fas fa-medal text-slate-400 text-2xl drop-shadow-sm"></i>;
-                                            else if (idx === 2) rankIcon = <i className="fas fa-medal text-amber-700 text-2xl drop-shadow-sm"></i>;
-                                            return (
-                                                <tr key={user.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
-                                                    <td className="p-4 text-center">{rankIcon}</td>
-                                                    <td className="p-4 font-bold text-slate-700 text-lg">@{user.username}</td>
-                                                    <td className="p-4 text-right text-emerald-600 font-bold text-xl">{user.totalPoints} <span className="text-sm font-medium text-slate-400">Pts</span></td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <LeaderboardView profiles={profiles} isAdmin={true} />
                         )}
 
                         {/* INPUT MANUAL ADMIN */}
@@ -951,30 +998,38 @@
 
                         {/* MANAJEMEN AKUN */}
                         {activeTab === 'users' && (
-                            <div className="max-w-4xl mx-auto overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                            <div className="max-w-5xl mx-auto overflow-x-auto border border-slate-200 rounded-xl bg-white">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="bg-slate-50 border-b border-slate-200">
                                             <th className="p-4 font-bold text-slate-600">Username</th>
+                                            <th className="p-4 font-bold text-slate-600">Kelompok</th>
                                             <th className="p-4 font-bold text-slate-600">Password</th>
                                             <th className="p-4 text-center font-bold text-slate-600">Total Poin</th>
                                             <th className="p-4 text-right font-bold text-slate-600">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {userProfiles.length === 0 ? <tr><td colSpan="4" className="text-center p-8 text-slate-400">Kosong</td></tr> : userProfiles.map(user => (
+                                        {userProfiles.length === 0 ? <tr><td colSpan="5" className="text-center p-8 text-slate-400">Kosong</td></tr> : userProfiles.map(user => (
                                             <tr key={user.id} className="border-b border-slate-100 hover:bg-slate-50">
                                                 <td className="p-4 font-bold text-slate-700">@{user.username}</td>
+                                                <td className="p-4">
+                                                    <span className={`text-xs font-bold px-2 py-1 rounded ${user.group === 'Mitra' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>{user.group || 'Organik'}</span>
+                                                </td>
                                                 <td className="p-4 font-mono text-slate-500 bg-slate-50/50">{user.password}</td>
                                                 <td className="p-4 text-center">
                                                     <span className="text-emerald-600 font-bold text-lg">{user.totalPoints} Pts</span>
                                                 </td>
                                                 <td className="p-4 flex justify-end gap-2">
-                                                    {editPasswordUser?.id === user.id ? (
-                                                        <div className="flex items-center gap-1 bg-blue-50 p-1 rounded border border-blue-100">
-                                                            <input type="text" value={newPasswordInput} onChange={e => setNewPasswordInput(e.target.value)} placeholder="Ketik password baru..." className="border border-slate-300 rounded px-2 py-1 text-xs outline-none w-32" autoFocus />
-                                                            <button onClick={confirmEditPassword} className="bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-1 rounded text-xs font-bold transition">Simpan</button>
-                                                            <button onClick={() => setEditPasswordUser(null)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 px-2 py-1 rounded text-xs font-bold transition">Batal</button>
+                                                    {editUser?.id === user.id ? (
+                                                        <div className="flex items-center gap-2 bg-blue-50 p-2 rounded border border-blue-100">
+                                                            <select value={newGroupInput} onChange={e => setNewGroupInput(e.target.value)} className="border border-slate-300 rounded px-2 py-1 text-xs outline-none bg-white">
+                                                                <option value="Organik">Organik</option>
+                                                                <option value="Mitra">Mitra</option>
+                                                            </select>
+                                                            <input type="text" value={newPasswordInput} onChange={e => setNewPasswordInput(e.target.value)} placeholder="Password baru" className="border border-slate-300 rounded px-2 py-1 text-xs outline-none w-24" autoFocus />
+                                                            <button onClick={confirmEditUser} className="bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-1 rounded text-xs font-bold transition">Simpan</button>
+                                                            <button onClick={() => setEditUser(null)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 px-2 py-1 rounded text-xs font-bold transition">Batal</button>
                                                         </div>
                                                     ) : deleteUserConfirm?.id === user.id ? (
                                                         <div className="flex items-center gap-2 bg-red-50 p-1.5 rounded border border-red-100">
@@ -984,8 +1039,8 @@
                                                         </div>
                                                     ) : (
                                                         <>
-                                                            <button onClick={() => initiateEditPassword(user)} className="bg-blue-50 hover:bg-blue-100 text-blue-600 px-3 py-2 rounded-lg text-xs font-bold transition shadow-sm border border-blue-200" title="Ganti Password">
-                                                                <i className="fas fa-key mr-1"></i> Edit
+                                                            <button onClick={() => initiateEditUser(user)} className="bg-blue-50 hover:bg-blue-100 text-blue-600 px-3 py-2 rounded-lg text-xs font-bold transition shadow-sm border border-blue-200" title="Edit Data">
+                                                                <i className="fas fa-edit mr-1"></i> Edit
                                                             </button>
                                                             <button onClick={() => initiateDeleteUser(user)} className="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-lg text-xs font-bold transition shadow-sm border border-red-200" title="Hapus Akun Karyawan">
                                                                 <i className="fas fa-trash-alt mr-1"></i> Hapus
