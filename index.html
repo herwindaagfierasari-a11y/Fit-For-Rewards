@@ -28,7 +28,7 @@
         const { useState, useEffect, useRef } = React;
 
         // =========================================================================
-        // 1. FIREBASE CONFIGURATION (rewardkantor)
+        // 1. FIREBASE CONFIGURATION
         // =========================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyDicvGkP6ZSQxjIEeHfTypDtB3Qe_Xj8RQ",
@@ -41,7 +41,6 @@
         };
         // =========================================================================
 
-        // Inisialisasi Firebase
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
@@ -50,17 +49,18 @@
         const profilesRef = db.ref('data/profiles');
         const submissionsRef = db.ref('data/submissions');
 
-        // KOMPONEN UTAMA
+        // =========================================================================
+        // KOMPONEN UTAMA (APP)
+        // =========================================================================
         function App() {
             const [profiles, setProfiles] = useState([]);
             const [submissions, setSubmissions] = useState([]);
             const [currentUser, setCurrentUser] = useState(null);
             const [view, setView] = useState('login');
             
-            // State untuk Login / Register
             const [username, setUsername] = useState('');
             const [password, setPassword] = useState('');
-            const [userGroup, setUserGroup] = useState('Organik'); // Tambahan: Kelompok Karyawan
+            const [userGroup, setUserGroup] = useState('Organik'); 
             
             const [errorMsg, setErrorMsg] = useState('');
             const [isLoading, setIsLoading] = useState(true);
@@ -76,19 +76,17 @@
                 const onProfilesChange = snapshot => {
                     if (isTimeout) return;
                     clearTimeout(fallbackTimer);
-
                     const data = snapshot.val() || {};
                     const fetchedProfiles = Object.keys(data).map(key => ({ id: key, ...data[key] }));
                     setProfiles(fetchedProfiles);
                     setIsLoading(false);
                     
-                    // Auto-create admin jika belum ada
                     if (!fetchedProfiles.find(p => p.username === 'admin')) {
                         profilesRef.push({ username: 'admin', password: 'adminsehat', role: 'admin', totalPoints: 0, group: 'Admin' });
                     }
                 };
                 
-                profilesRef.on('value', onProfilesChange, (error) => {
+                profilesRef.on('value', onProfilesChange, () => {
                     if (isTimeout) return;
                     clearTimeout(fallbackTimer);
                     setErrorMsg("Gagal terhubung ke database.");
@@ -101,7 +99,6 @@
                     fetchedSubs.sort((a, b) => b.timestamp - a.timestamp);
                     setSubmissions(fetchedSubs);
                 };
-                
                 submissionsRef.on('value', onSubsChange);
 
                 return () => {
@@ -114,7 +111,6 @@
                 if (currentUser) {
                     const updatedProfile = profiles.find(p => p.id === currentUser.id);
                     if (updatedProfile) setCurrentUser(updatedProfile);
-                    // Logout otomatis jika user dihapus oleh admin
                     else handleLogout();
                 }
             }, [profiles]);
@@ -142,7 +138,6 @@
                 }
                 try {
                     const newProfileRef = profilesRef.push();
-                    // Simpan group saat mendaftar
                     await newProfileRef.set({ username, password, role: 'user', group: userGroup, totalPoints: 0 });
                     setCurrentUser({ id: newProfileRef.key, username, role: 'user', group: userGroup, totalPoints: 0 });
                     setView('dashboard');
@@ -161,7 +156,7 @@
             if (isLoading) {
                 return (
                     <div className="min-h-screen flex flex-col items-center justify-center bg-slate-100">
-                        <img src="https://i.ibb.co.com/BHM6NZTD/Designer.jpg" className="w-20 h-20 rounded-full shadow-lg border-2 border-emerald-500 mb-4 animate-pulse" alt="Loading Logo" />
+                        <img src="https://i.ibb.co.com/BHM6NZTD/Designer.jpg" className="w-20 h-20 rounded-full shadow-lg border-2 border-emerald-500 mb-4 animate-pulse" alt="Loading" />
                         <p className="text-slate-500 font-medium">Memuat Aplikasi...</p>
                     </div>
                 );
@@ -172,8 +167,7 @@
                     <header className="bg-emerald-600 text-white shadow-md sticky top-0 z-10">
                         <div className="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
                             <div className="flex items-center gap-3">
-                                {/* LOGO DI HEADER */}
-                                <img src="https://i.ibb.co.com/BHM6NZTD/Designer.jpg" alt="Fit for Rewards Logo" className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm" />
+                                <img src="https://i.ibb.co.com/BHM6NZTD/Designer.jpg" alt="Logo" className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm" />
                                 <h1 className="text-xl font-bold tracking-wide">Fit for Rewards</h1>
                             </div>
                             {currentUser && (
@@ -205,13 +199,14 @@
             );
         }
 
-        // KOMPONEN FORMULIR LOGIN & DAFTAR
+        // =========================================================================
+        // KOMPONEN FORMULIR LOGIN / DAFTAR
+        // =========================================================================
         function AuthForm({ type, username, setUsername, password, setPassword, userGroup, setUserGroup, onSubmit, switchView }) {
             const isLogin = type === 'login';
             return (
                 <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden mt-10 border border-slate-100">
                     <div className="bg-emerald-50 p-6 text-center border-b border-emerald-100">
-                        {/* LOGO DI FORMULIR LOGIN/REGISTER */}
                         <div className="w-24 h-24 mx-auto mb-4 rounded-full overflow-hidden shadow-lg border-4 border-white ring-2 ring-emerald-500">
                             <img src="https://i.ibb.co.com/BHM6NZTD/Designer.jpg" alt="Logo" className="w-full h-full object-cover" />
                         </div>
@@ -247,12 +242,203 @@
             );
         }
 
+        // =========================================================================
+        // KOMPONEN KONTEN ATURAN POIN & PANDUAN GAMBAR
+        // =========================================================================
+        function RulesContent() {
+            return (
+                <div className="space-y-6">
+                    <div className="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-6 text-white shadow-md text-center">
+                        <h2 className="text-3xl font-bold mb-2">Panduan Program & Scoring</h2>
+                        <p className="text-emerald-100">Pelajari cara mengumpulkan poin maksimal setiap harinya!</p>
+                        <p className="text-sm bg-white/20 inline-block px-3 py-1 rounded-full mt-3 font-medium">
+                            <i className="fas fa-gavel mr-1"></i> Keputusan panitia bersifat mutlak dan tidak dapat diganggu gugat.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* 1. AKTIVITAS FISIK */}
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-2">
+                            <div className="bg-emerald-50 border-b border-emerald-100 px-6 py-4 flex justify-between items-center">
+                                <h3 className="font-bold text-emerald-800 text-lg flex items-center gap-2"><i className="fas fa-running text-emerald-600"></i> 1. Aktivitas Fisik</h3>
+                                <span className="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 40 Poin/Hari</span>
+                            </div>
+                            <div className="p-6">
+                                <p className="text-sm text-slate-600 mb-4 font-medium">Pilih salah satu aktivitas fisik setiap hari. Poin = Base Point x Multiplier.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 className="font-bold text-slate-700 mb-2 text-sm uppercase tracking-wide border-b pb-1">Base Point (Durasi)</h4>
+                                        <ul className="text-sm text-slate-600 space-y-2">
+                                            <li className="flex justify-between border-b border-slate-50 pb-1"><span>30 – 44 menit</span> <strong className="text-emerald-700">10 Poin</strong></li>
+                                            <li className="flex justify-between border-b border-slate-50 pb-1"><span>45 – 59 menit</span> <strong className="text-emerald-700">15 Poin</strong></li>
+                                            <li className="flex justify-between border-b border-slate-50 pb-1"><span>60 – 89 menit</span> <strong className="text-emerald-700">20 Poin</strong></li>
+                                            <li className="flex justify-between border-b border-slate-50 pb-1"><span>90 – 119 menit</span> <strong className="text-emerald-700">25 Poin</strong></li>
+                                            <li className="flex justify-between"><span>≥ 120 menit</span> <strong className="text-emerald-700">30 Poin</strong></li>
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-slate-700 mb-2 text-sm uppercase tracking-wide border-b pb-1">Multiplier (Intensitas)</h4>
+                                        <ul className="text-sm text-slate-600 space-y-2">
+                                            <li><span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded mr-1">x 1.0</span> <span className="font-semibold text-slate-700">Low</span> (Jalan santai, stretching, tai chi, yoga beginner)</li>
+                                            <li><span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded mr-1">x 1.25</span> <span className="font-semibold text-slate-700">Medium</span> (Brisk walk, hot yoga, sepeda santai, badminton/padel santai, voli)</li>
+                                            <li><span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded mr-1">x 1.5</span> <span className="font-semibold text-slate-700">High</span> (Lari, futsal, berenang, boxing training, basket, tenis, aerobic/zumba)</li>
+                                            <li><span className="font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded mr-1">x 2.0</span> <span className="font-semibold text-slate-700">Very High</span> (Long-distance run, hyrox, crossfit, boxing sparring, competitive sport intense, tournament)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div className="mt-6 flex flex-col items-center">
+                                    <h4 className="text-sm font-bold text-slate-700 mb-3 w-full border-b pb-1">Contoh Bukti Submission (Aktivitas Fisik):</h4>
+                                    <img src="https://i.ibb.co.com/kVWmQsbT/contoh-aktifitas-fisik.jpg" alt="Contoh Aktivitas Fisik" className="w-full max-w-2xl rounded-xl shadow-md border border-slate-200" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 2. POLA MAKAN SEHAT */}
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div className="bg-lime-50 border-b border-lime-100 px-6 py-4 flex justify-between items-center">
+                                <h3 className="font-bold text-lime-800 text-lg flex items-center gap-2"><i className="fas fa-utensils text-lime-600"></i> 2. Pola Makan Sehat</h3>
+                                <span className="bg-lime-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 20 Poin/Hari</span>
+                            </div>
+                            <div className="p-6">
+                                <p className="text-sm text-slate-600 mb-4 font-medium">Berdasarkan komposisi "Piring Sehat" (1/2 Sayur & Buah, 1/4 Protein, 1/4 Karbohidrat).</p>
+                                <ul className="text-sm text-slate-600 space-y-2 mb-6">
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>≥ 80% komposisi ideal</span> <strong className="text-lime-700 text-base">20 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>60% - 79% ideal</span> <strong className="text-amber-600 text-base">15 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>40% - 59% ideal</span> <strong className="text-orange-600 text-base">10 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 40% ideal</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
+                                </ul>
+                                <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
+                                <img src="https://i.ibb.co.com/W40H01Gb/piring-sehat.jpg" alt="Contoh Piring Sehat" className="w-full rounded-xl shadow-md border border-slate-200" />
+                            </div>
+                        </div>
+
+                        {/* 3. MINUM AIR */}
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex justify-between items-center">
+                                <h3 className="font-bold text-blue-800 text-lg flex items-center gap-2"><i className="fas fa-tint text-blue-600"></i> 3. Minum Air</h3>
+                                <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 10 Poin/Hari</span>
+                            </div>
+                            <div className="p-6">
+                                <p className="text-sm text-slate-600 mb-4 font-medium">Screenshot tracker konsumsi air atau foto saat meminum air.</p>
+                                <ul className="text-sm text-slate-600 space-y-2 mb-6">
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>≥ 2 liter</span> <strong className="text-blue-700 text-base">10 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>1 - 1.9 liter</span> <strong className="text-blue-500 text-base">5 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 1 liter</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
+                                </ul>
+                                <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
+                                <img src="https://i.ibb.co.com/C3Rn2tc0/contoh-minum.jpg" alt="Contoh Minum Air" className="w-full rounded-xl shadow-md border border-slate-200" />
+                            </div>
+                        </div>
+
+                        {/* 4. TIDUR & PEMULIHAN */}
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-1">
+                            <div className="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex justify-between items-center">
+                                <h3 className="font-bold text-indigo-800 text-lg flex items-center gap-2"><i className="fas fa-moon text-indigo-600"></i> 4. Tidur & Pemulihan</h3>
+                                <span className="bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 10 Poin/Hari</span>
+                            </div>
+                            <div className="p-6">
+                                <p className="text-sm text-slate-600 mb-4 font-medium">Screenshot sleep tracker, alarm log, atau foto morning check-in.</p>
+                                <ul className="text-sm text-slate-600 space-y-2 mb-6">
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>7 - 9 jam</span> <strong className="text-indigo-700 text-base">10 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>6 - &lt;7 jam atau &gt; 9 jam</span> <strong className="text-indigo-500 text-base">5 Poin</strong></li>
+                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 6 jam</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
+                                </ul>
+                                <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
+                                <img src="https://i.ibb.co.com/FkWQBfCC/contoh-tidur.jpg" alt="Contoh Tidur & Pemulihan" className="w-full rounded-xl shadow-md border border-slate-200" />
+                            </div>
+                        </div>
+
+                        {/* 5. PARTISIPASI PROGRAM */}
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-1">
+                            <div className="bg-cyan-50 border-b border-cyan-100 px-6 py-4 flex justify-between items-center">
+                                <h3 className="font-bold text-cyan-800 text-lg flex items-center gap-2"><i className="fas fa-users text-cyan-600"></i> 5. Partisipasi Program</h3>
+                                <span className="bg-cyan-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 20 Poin/Hari</span>
+                            </div>
+                            <div className="p-6">
+                                <p className="text-sm text-slate-600 mb-4 font-medium">Poin ini diinput otomatis oleh panitia berdasarkan kehadiran event valid.</p>
+                                <ul className="text-sm text-slate-600 space-y-2">
+                                    <li className="flex justify-between items-center border-b border-slate-100 pb-2"><span>Event olahraga kantor / komunitas</span> <strong className="text-cyan-700">20 Poin</strong></li>
+                                    <li className="flex justify-between items-center border-b border-slate-100 pb-2"><span>Seminar / Health Talk / Webinar</span> <strong className="text-cyan-700">15 Poin</strong></li>
+                                    <li className="flex justify-between items-center border-b border-slate-100 pb-2"><span>Campaign / Company Challenge</span> <strong className="text-cyan-700">10 Poin</strong></li>
+                                    <li className="flex justify-between items-center"><span>Share aktivitas sehat</span> <strong className="text-cyan-700">5 Poin</strong></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        {/* 6. BONUS POIN */}
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-2">
+                            <div className="bg-amber-100 border-b border-amber-200 px-6 py-4">
+                                <h3 className="font-bold text-amber-800 text-lg flex items-center gap-2"><i className="fas fa-star text-amber-600"></i> Bonus Poin Tambahan</h3>
+                            </div>
+                            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                    <h4 className="font-bold text-slate-800 mb-2">Bonus 1: Family Bonus</h4>
+                                    <p className="text-sm text-slate-600 mb-3">Ajak minimal 1 anggota keluarga inti ikut beraktivitas sehat bersama.</p>
+                                    <div className="flex items-center gap-3">
+                                        <div className="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg text-lg">+20 Poin</div>
+                                        <div className="text-xs text-slate-500 leading-tight">Per submission valid<br/>Maks 20 sub/cycle (Max 400 poin)</div>
+                                    </div>
+                                    <p className="text-xs text-slate-500 mt-2 italic">*Bukti foto bersama keluarga wajib dilampirkan.</p>
+                                </div>
+                                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                    <h4 className="font-bold text-slate-800 mb-2">Bonus 2: Challenge Point</h4>
+                                    <p className="text-sm text-slate-600 mb-3">Poin bonus untuk challenge khusus (akan diinfokan via WhatsApp/Email).</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        <span className="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2 py-1 rounded shadow-sm">Mudah: +50</span>
+                                        <span className="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2 py-1 rounded shadow-sm">Sedang: +100</span>
+                                        <span className="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2 py-1 rounded shadow-sm">Sulit: +150</span>
+                                        <span className="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2 py-1 rounded shadow-sm">Sgt Sulit: +200</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 7. EVALUASI TAHUNAN & PENALTY */}
+                        <div className="bg-slate-800 rounded-xl shadow-sm border border-slate-700 overflow-hidden text-white">
+                            <div className="px-6 py-4 border-b border-slate-700 flex items-center gap-2">
+                                <i className="fas fa-trophy text-yellow-400"></i>
+                                <h3 className="font-bold text-lg">Annual Evaluation (Total Max 5,000 Pts)</h3>
+                            </div>
+                            <div className="p-6 text-sm">
+                                <p className="text-slate-300 mb-4 bg-slate-700/50 p-3 rounded-lg border border-slate-600">Penentuan <strong className="text-yellow-400">Annual Winner</strong> akan dipilih dari seluruh peserta berdasarkan total skor evaluasi tahunan tertinggi, bukan hanya pemenang per cycle.</p>
+                                <div className="space-y-3 mb-6">
+                                    <div className="flex justify-between items-center border-b border-slate-700 pb-2"><span>1. Health Improvement (Indikator BMI, BB, dll)</span> <strong className="text-emerald-400">Max 1,500 Poin</strong></div>
+                                    <div className="flex justify-between items-center border-b border-slate-700 pb-2"><span>2. Consistency Throughout the Year</span> <strong className="text-emerald-400">Max 1,500 Poin</strong></div>
+                                    <div className="flex justify-between items-center border-b border-slate-700 pb-2"><span>3. Medical Utilization (Efisiensi BPJS/Benefit)</span> <strong className="text-emerald-400">Max 1,000 Poin</strong></div>
+                                    <div className="flex justify-between items-center"><span>4. Preventive & Engagement</span> <strong className="text-emerald-400">Max 1,000 Poin</strong></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-red-50 rounded-xl shadow-sm border border-red-200 overflow-hidden md:col-span-1">
+                            <div className="bg-red-600 px-6 py-4 flex items-center gap-2 text-white">
+                                <i className="fas fa-exclamation-triangle"></i>
+                                <h3 className="font-bold text-lg">Pelanggaran / Penalty</h3>
+                            </div>
+                            <div className="p-6 text-sm text-slate-700">
+                                <p className="mb-4">Pengurangan poin sebesar <strong className="text-red-600 text-lg">-100 Poin</strong> akan dikenakan per pelanggaran untuk tindakan:</p>
+                                <ul className="list-disc pl-5 space-y-1 mb-4 font-medium">
+                                    <li>Membohongi bukti (informasi tidak sesuai)</li>
+                                    <li>Memanipulasi / memalsukan data</li>
+                                    <li>Menggunakan foto palsu atau bukan milik sendiri</li>
+                                    <li>Berbuat kecurangan lainnya</li>
+                                </ul>
+                                <p className="text-xs bg-red-100 text-red-800 p-2 rounded border border-red-200 font-bold text-center">Panitia berhak mendiskualifikasi peserta yang terbukti melakukan pelanggaran!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // =========================================================================
         // KOMPONEN TAMPILAN LEADERBOARD BERSAMA
+        // =========================================================================
         function LeaderboardView({ profiles, isAdmin }) {
             let organikUsers = profiles.filter(p => p.role === 'user' && p.group !== 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
             let mitraUsers = profiles.filter(p => p.role === 'user' && p.group === 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
 
-            // Batasi tampilan jika yang melihat adalah User (Bukan Admin)
+            // Jika yang melihat bukan Admin, potong daftarnya:
             if (!isAdmin) {
                 organikUsers = organikUsers.slice(0, 3);
                 mitraUsers = mitraUsers.slice(0, 2);
@@ -273,7 +459,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.length === 0 ? <tr><td colSpan="3" className="text-center p-6 text-slate-400">Belum ada karyawan.</td></tr> : users.map((user, idx) => {
+                                {users.length === 0 ? <tr><td colSpan="3" className="text-center p-6 text-slate-400">Belum ada data.</td></tr> : users.map((user, idx) => {
                                     const isOrganikTop = type === 'Organik' && idx < 3;
                                     const isMitraTop = type === 'Mitra' && idx < 2;
                                     const isTop = isOrganikTop || isMitraTop;
@@ -305,16 +491,17 @@
             );
         }
 
-        // --- KOMPONEN USER (DASHBOARD KARYAWAN) ---
+        // =========================================================================
+        // KOMPONEN USER (DASHBOARD KARYAWAN)
+        // =========================================================================
         function UserDashboard({ currentUser, submissions, profiles, db }) {
-            const [userTab, setUserTab] = useState('aktivitas'); // State tab untuk User
+            const [userTab, setUserTab] = useState('aktivitas'); 
 
             const [activityType, setActivityType] = useState('Aktivitas Fisik');
             const [imageBase64, setImageBase64] = useState('');
             const [isSubmitting, setIsSubmitting] = useState(false);
             const [selectedImage, setSelectedImage] = useState(null);
             
-            // State Notifikasi & Hapus Inline
             const [localMessage, setLocalMessage] = useState('');
             const [deleteConfirmId, setDeleteConfirmId] = useState(null);
             
@@ -420,14 +607,19 @@
             return (
                 <div className="space-y-6">
                     {/* Tab Menu User */}
-                    <div className="flex border-b border-slate-200">
-                        <button onClick={() => setUserTab('aktivitas')} className={`px-6 py-3 font-bold border-b-2 transition ${userTab === 'aktivitas' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
+                    <div className="flex border-b border-slate-200 overflow-x-auto">
+                        <button onClick={() => setUserTab('aktivitas')} className={`px-5 py-3 font-bold border-b-2 whitespace-nowrap transition ${userTab === 'aktivitas' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
                             <i className="fas fa-camera mr-2"></i> Beranda Aktivitas
                         </button>
-                        <button onClick={() => setUserTab('leaderboard')} className={`px-6 py-3 font-bold border-b-2 transition ${userTab === 'leaderboard' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
+                        <button onClick={() => setUserTab('leaderboard')} className={`px-5 py-3 font-bold border-b-2 whitespace-nowrap transition ${userTab === 'leaderboard' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
                             <i className="fas fa-trophy mr-2"></i> Leadership Board
                         </button>
+                        <button onClick={() => setUserTab('panduan')} className={`px-5 py-3 font-bold border-b-2 whitespace-nowrap transition ${userTab === 'panduan' ? 'border-amber-500 text-amber-700 bg-white' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}>
+                            <i className="fas fa-book-open mr-2"></i> Panduan & Aturan
+                        </button>
                     </div>
+
+                    {userTab === 'panduan' && <RulesContent />}
 
                     {userTab === 'leaderboard' && (
                         <LeaderboardView profiles={profiles} isAdmin={false} />
@@ -471,15 +663,10 @@
                                             </optgroup>
                                             <optgroup label="B. BONUS & CHALLENGE POINT">
                                               <option value="Bonus Ajak Keluarga">Bonus Ajak Keluarga</option>
-                                              <option value="Challenge Juni">Challenge Juni</option>
-                                              <option value="Challenge Juli">Challenge Juli</option>
-                                              <option value="Challenge Agustus">Challenge Agustus</option>
-                                              <option value="Challenge September">Challenge September</option>
-                                              <option value="Challenge Oktober">Challenge Oktober</option>
-                                              <option value="Challenge November">Challenge November</option>
-                                              <option value="Challenge Desember">Challenge Desember</option>
-                                              <option value="Challenge Januari">Challenge Januari</option>
-                                              <option value="Challenge Februari">Challenge Februari</option>
+                                              <option value="Challenge: Mudah">Challenge: Mudah</option>
+                                              <option value="Challenge: Sedang">Challenge: Sedang</option>
+                                              <option value="Challenge: Sulit">Challenge: Sulit</option>
+                                              <option value="Challenge: Sangat Sulit">Challenge: Sangat Sulit</option>
                                             </optgroup>
                                           </select>
                                         </div>
@@ -501,7 +688,7 @@
                                         )}
 
                                         <p className="text-xs text-amber-600 text-center mt-2 font-medium bg-amber-50 py-2 px-2 rounded-lg border border-amber-200">
-                                            <i className="fas fa-info-circle mr-1"></i> Anda sudah yakin? Periksa kembali, bukti yang dikirimkan harus sesuai dengan kategorinya.
+                                            <i className="fas fa-info-circle mr-1"></i> Anda sudah yakin? Cek kembali aturan poin di tab panduan ya.
                                         </p>
                                     </form>
                                 </div>
@@ -574,7 +761,9 @@
             );
         }
 
-        // --- KOMPONEN ADMIN ---
+        // =========================================================================
+        // KOMPONEN ADMIN
+        // =========================================================================
         function AdminDashboard({ submissions, profiles, db }) {
             const [activeTab, setActiveTab] = useState('pending');
             const [searchHistory, setSearchHistory] = useState(''); 
@@ -587,7 +776,6 @@
             const [adminMessage, setAdminMessage] = useState('');
             const [showConfirmClean, setShowConfirmClean] = useState(false);
             
-            // State Edit User (Password & Group digabung)
             const [editUser, setEditUser] = useState(null); 
             const [newPasswordInput, setNewPasswordInput] = useState('');
             const [newGroupInput, setNewGroupInput] = useState('Organik'); 
@@ -598,18 +786,6 @@
             const pendingSubs = submissions.filter(s => s.status === 'pending');
             const historySubs = submissions.filter(s => s.status !== 'pending');
             const userProfiles = profiles.filter(p => p.role === 'user').sort((a, b) => b.totalPoints - a.totalPoints);
-
-            useEffect(() => {
-                let pts = 0;
-                if (manualActivity === 'Aktivitas Fisik') pts = 40;
-                else if (manualActivity === 'Pola Makan Sehat') pts = 20;
-                else if (manualActivity === 'Minum Air') pts = 10;
-                else if (manualActivity === 'Tidur & Pemulihan') pts = 10;
-                else if (manualActivity === 'Partisipasi Program') pts = 40;
-                else if (manualActivity === 'Bonus Ajak Keluarga') pts = 20; 
-                else if (manualActivity.includes('Challenge')) pts = 0; 
-                setManualPoints(pts.toString());
-            }, [manualActivity]);
 
             const filteredHistory = historySubs.filter(s => s.username.toLowerCase().includes(searchHistory.toLowerCase()) || s.activity.toLowerCase().includes(searchHistory.toLowerCase()));
             
@@ -707,7 +883,6 @@
                 }
             };
 
-            // FUNGSI MANAJEMEN USER (SATU VERSI)
             const initiateEditUser = (user) => {
                 setEditUser(user);
                 setNewPasswordInput(user.password || '');
@@ -784,7 +959,7 @@
                             Riwayat
                         </button>
                         <button className={`px-5 py-4 font-bold whitespace-nowrap border-b-2 ${activeTab==='leaderboard'?'bg-white text-emerald-600 border-emerald-600':'text-slate-500 border-transparent hover:bg-slate-100'}`} onClick={() => setActiveTab('leaderboard')}>
-                            Leaderboard
+                            Leadership Board
                         </button>
                         <button className={`px-5 py-4 font-bold whitespace-nowrap border-b-2 ${activeTab==='manual'?'bg-white text-emerald-600 border-emerald-600':'text-slate-500 border-transparent hover:bg-slate-100'}`} onClick={() => setActiveTab('manual')}>
                             <i className="fas fa-plus-circle mr-1"></i> Input Manual
@@ -938,7 +1113,7 @@
                             </div>
                         )}
                         
-                        {/* TAB LEADERBOARD BERSAMA */}
+                        {/* TAB LEADERBOARD BERSAMA ADMIN */}
                         {activeTab === 'leaderboard' && (
                             <LeaderboardView profiles={profiles} isAdmin={true} />
                         )}
@@ -973,15 +1148,10 @@
                                             </optgroup>
                                             <optgroup label="B. BONUS & CHALLENGE POINT">
                                               <option value="Bonus Ajak Keluarga">Bonus Ajak Keluarga</option>
-                                              <option value="Challenge Juni">Challenge Juni</option>
-                                              <option value="Challenge Juli">Challenge Juli</option>
-                                              <option value="Challenge Agustus">Challenge Agustus</option>
-                                              <option value="Challenge September">Challenge September</option>
-                                              <option value="Challenge Oktober">Challenge Oktober</option>
-                                              <option value="Challenge November">Challenge November</option>
-                                              <option value="Challenge Desember">Challenge Desember</option>
-                                              <option value="Challenge Januari">Challenge Januari</option>
-                                              <option value="Challenge Februari">Challenge Februari</option>
+                                              <option value="Challenge: Mudah">Challenge: Mudah</option>
+                                              <option value="Challenge: Sedang">Challenge: Sedang</option>
+                                              <option value="Challenge: Sulit">Challenge: Sulit</option>
+                                              <option value="Challenge: Sangat Sulit">Challenge: Sangat Sulit</option>
                                               <option value="Lain-Lain (Custom)">Lain-Lain (Custom)</option>
                                             </optgroup>
                                         </select>
@@ -997,7 +1167,7 @@
                             </div>
                         )}
 
-                        {/* MANAJEMEN AKUN */}
+                        {/* MANAJEMEN AKUN ADMIN */}
                         {activeTab === 'users' && (
                             <div className="max-w-5xl mx-auto overflow-x-auto border border-slate-200 rounded-xl bg-white">
                                 <table className="w-full text-left border-collapse">
@@ -1056,105 +1226,9 @@
                             </div>
                         )}
 
-                        {/* TAB ATURAN POIN (CHEAT SHEET ADMIN) */}
+                        {/* TAB ATURAN POIN (MEMANGGIL KOMPONEN RULES CONTENT) */}
                         {activeTab === 'rules' && (
-                            <div className="bg-blue-50/50 p-6 rounded-xl border border-blue-100">
-                                <h3 className="text-xl font-bold text-blue-800 mb-4"><i className="fas fa-info-circle"></i> Panduan Penilaian Admin (Maks 100 Poin/Hari)</h3>
-                                
-                                <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm mb-4">
-                                    <h4 className="font-bold text-emerald-600 mb-3 border-b pb-2 text-lg">1. Aktivitas Fisik (Maks 40 Poin/Hari)</h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div>
-                                            <p className="text-sm font-bold text-slate-700 mb-2">Base Point (Berdasarkan Durasi)</p>
-                                            <ul className="text-sm text-slate-600 space-y-1">
-                                                <li><span className="font-semibold">10 Poin:</span> 30 – 44 menit</li>
-                                                <li><span className="font-semibold">15 Poin:</span> 45 – 59 menit</li>
-                                                <li><span className="font-semibold">20 Poin:</span> 60 – 89 menit</li>
-                                                <li><span className="font-semibold">25 Poin:</span> 90 – 119 menit</li>
-                                                <li><span className="font-semibold">30 Poin:</span> ≥ 120 menit</li>
-                                            </ul>
-                                        </div>
-                                        <div>
-                                            <p className="text-sm font-bold text-slate-700 mb-2">Multiplier (Berdasarkan Intensitas)</p>
-                                            <ul className="text-sm text-slate-600 space-y-1">
-                                                <li><span className="font-semibold px-2 py-0.5 bg-green-100 text-green-700 rounded mr-1">x 1.0</span> Low (Jalan santai, stretching, tai chi)</li>
-                                                <li><span className="font-semibold px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded mr-1">x 1.25</span> Medium (Brisk walk, yoga, sepeda santai)</li>
-                                                <li><span className="font-semibold px-2 py-0.5 bg-orange-100 text-orange-700 rounded mr-1">x 1.5</span> High (Lari, futsal, tenis, aerobik)</li>
-                                                <li><span className="font-semibold px-2 py-0.5 bg-red-100 text-red-700 rounded mr-1">x 2.0</span> Very High (Long-distance run, kompetisi)</li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded text-sm font-medium text-slate-700">
-                                        <i className="fas fa-calculator mr-2 text-emerald-500"></i>Rumus: <span className="text-emerald-700 font-bold">Base Point x Multiplier = POIN HARIAN (Maks. 40)</span>
-                                    </div>
-                                </div>
-                                
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-                                        <h4 className="font-bold text-emerald-600 mb-2 border-b pb-1">2. Pola Makan Sehat (Maks 20 Poin)</h4>
-                                        <ul className="text-sm text-slate-600 space-y-1">
-                                            <li><span className="font-bold text-emerald-600">20 Poin:</span> ≥ 80% komposisi ideal</li>
-                                            <li><span className="font-bold text-yellow-600">15 Poin:</span> 60% - 79% komposisi ideal</li>
-                                            <li><span className="font-bold text-orange-600">10 Poin:</span> 40% - 59% komposisi ideal</li>
-                                            <li><span className="font-bold text-red-600">0 Poin:</span> &lt; 40% komposisi ideal</li>
-                                        </ul>
-                                    </div>
-                                    <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-                                        <h4 className="font-bold text-blue-600 mb-2 border-b pb-1">3. Minum Air (Maks 10 Poin)</h4>
-                                        <ul className="text-sm text-slate-600 space-y-1">
-                                            <li><span className="font-bold text-emerald-600">10 Poin:</span> ≥ 2 Liter</li>
-                                            <li><span className="font-bold text-orange-600">5 Poin:</span> 1 - 1,9 Liter</li>
-                                            <li><span className="font-bold text-red-600">0 Poin:</span> &lt; 1 Liter</li>
-                                        </ul>
-                                    </div>
-                                    <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-                                        <h4 className="font-bold text-indigo-600 mb-2 border-b pb-1">4. Tidur & Pemulihan (Maks 10 Poin)</h4>
-                                        <ul className="text-sm text-slate-600 space-y-1">
-                                            <li><span className="font-bold text-emerald-600">10 Poin:</span> 7 - 9 jam</li>
-                                            <li><span className="font-bold text-orange-600">5 Poin:</span> 6 - &lt;7 jam ATAU &gt; 9 jam</li>
-                                            <li><span className="font-bold text-red-600">0 Poin:</span> &lt; 6 jam</li>
-                                        </ul>
-                                    </div>
-                                    <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-                                        <h4 className="font-bold text-cyan-600 mb-2 border-b pb-1">5. Partisipasi Program (Maks 40 Poin)</h4>
-                                        <ul className="text-sm text-slate-600 space-y-1">
-                                            <li><span className="font-bold text-emerald-600">15 Poin:</span> Event olahraga kantor / komunitas</li>
-                                            <li><span className="font-bold text-blue-600">10 Poin:</span> Seminar / Health Talk / Webinar</li>
-                                            <li><span className="font-bold text-indigo-600">10 Poin:</span> Campaign / Challenge perusahaan</li>
-                                            <li><span className="font-bold text-cyan-600">5 Poin:</span> Share aktivitas sehat</li>
-                                        </ul>
-                                    </div>
-                                </div>
-                                
-                                <h3 className="text-lg font-bold text-amber-600 mt-6 mb-3"><i className="fas fa-star"></i> Bonus Tambahan & Penalty</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 shadow-sm">
-                                        <h4 className="font-bold text-amber-700 mb-1">1. Bonus Ajak Keluarga</h4>
-                                        <ul className="text-sm text-slate-700 space-y-1">
-                                            <li><span className="font-bold text-lg">+20 POIN / SUBMISSION</span></li>
-                                            <li>Minimal 1 anggota keluarga ikut serta.</li>
-                                            <li>Maksimal 20 submission per cycle (Maks 400 poin).</li>
-                                        </ul>
-                                    </div>
-                                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 shadow-sm">
-                                        <h4 className="font-bold text-blue-700 mb-1">2. Challenge Point</h4>
-                                        <ul className="text-sm text-slate-700 space-y-1">
-                                            <li><span className="font-bold text-emerald-600">Mudah:</span> +50 Poin</li>
-                                            <li><span className="font-bold text-blue-600">Sedang:</span> +100 Poin</li>
-                                            <li><span className="font-bold text-orange-600">Sulit:</span> +150 Poin</li>
-                                            <li><span className="font-bold text-red-600">Sgt Sulit:</span> +200 Poin</li>
-                                        </ul>
-                                    </div>
-                                    <div className="bg-red-50 p-4 rounded-lg border border-red-200 shadow-sm">
-                                        <h4 className="font-bold text-red-700 mb-1"><i className="fas fa-exclamation-triangle"></i> Penalty / Pelanggaran</h4>
-                                        <ul className="text-sm text-slate-700 space-y-1">
-                                            <li><span className="font-bold text-red-600">-100 POIN:</span> Bukti Palsu / Manipulasi Data</li>
-                                            <li><span className="font-bold text-red-600">-100 POIN:</span> Kecurangan / Tidak Jujur</li>
-                                            <li><span className="font-bold text-red-700">DISKUALIFIKASI:</span> Pelanggaran Berulang</li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
+                            <RulesContent />
                         )}
                     </div>
                 </div>
