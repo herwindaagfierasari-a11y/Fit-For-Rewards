@@ -288,63 +288,75 @@
                                 </div>
                                 <div className="mt-6 flex flex-col items-center">
                                     <h4 className="text-sm font-bold text-slate-700 mb-3 w-full border-b pb-1">Contoh Bukti Submission (Aktivitas Fisik):</h4>
-                                    <img src="https://i.ibb.co.com/kVWmQsbT/contoh-aktifitas-fisik.jpg" alt="Contoh Aktivitas Fisik" className="w-full max-w-2xl rounded-xl shadow-md border border-slate-200" />
+                                    <img src="https://i.ibb.co.com/kVWmQsbT/contoh-aktifitas-fisik.jpg" alt="Contoh Aktivitas Fisik" className="w-full max-w-3xl rounded-xl shadow-md border border-slate-200" />
                                 </div>
                             </div>
                         </div>
 
                         {/* 2. POLA MAKAN SEHAT */}
-                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-2">
                             <div className="bg-lime-50 border-b border-lime-100 px-6 py-4 flex justify-between items-center">
                                 <h3 className="font-bold text-lime-800 text-lg flex items-center gap-2"><i className="fas fa-utensils text-lime-600"></i> 2. Pola Makan Sehat</h3>
                                 <span className="bg-lime-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 20 Poin/Hari</span>
                             </div>
                             <div className="p-6">
                                 <p className="text-sm text-slate-600 mb-4 font-medium">Berdasarkan komposisi "Piring Sehat" (1/2 Sayur & Buah, 1/4 Protein, 1/4 Karbohidrat).</p>
-                                <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>≥ 80% komposisi ideal</span> <strong className="text-lime-700 text-base">20 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>60% - 79% ideal</span> <strong className="text-amber-600 text-base">15 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>40% - 59% ideal</span> <strong className="text-orange-600 text-base">10 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 40% ideal</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
-                                </ul>
-                                <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
-                                <img src="https://i.ibb.co.com/W40H01Gb/piring-sehat.jpg" alt="Contoh Piring Sehat" className="w-full rounded-xl shadow-md border border-slate-200" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                    <ul className="text-sm text-slate-600 space-y-2">
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>≥ 80% komposisi ideal</span> <strong className="text-lime-700 text-base">20 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>60% - 79% ideal</span> <strong className="text-amber-600 text-base">15 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>40% - 59% ideal</span> <strong className="text-orange-600 text-base">10 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 40% ideal</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
+                                    </ul>
+                                    <div>
+                                        <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
+                                        <img src="https://i.ibb.co.com/W40H01Gb/piring-sehat.jpg" alt="Contoh Piring Sehat" className="w-full rounded-xl shadow-md border border-slate-200" />
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         {/* 3. MINUM AIR */}
-                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-2">
                             <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex justify-between items-center">
                                 <h3 className="font-bold text-blue-800 text-lg flex items-center gap-2"><i className="fas fa-tint text-blue-600"></i> 3. Minum Air</h3>
                                 <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 10 Poin/Hari</span>
                             </div>
                             <div className="p-6">
                                 <p className="text-sm text-slate-600 mb-4 font-medium">Screenshot tracker konsumsi air atau foto saat meminum air.</p>
-                                <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>≥ 2 liter</span> <strong className="text-blue-700 text-base">10 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>1 - 1.9 liter</span> <strong className="text-blue-500 text-base">5 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 1 liter</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
-                                </ul>
-                                <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
-                                <img src="https://i.ibb.co.com/C3Rn2tc0/contoh-minum.jpg" alt="Contoh Minum Air" className="w-full rounded-xl shadow-md border border-slate-200" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                    <ul className="text-sm text-slate-600 space-y-2">
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>≥ 2 liter</span> <strong className="text-blue-700 text-base">10 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>1 - 1.9 liter</span> <strong className="text-blue-500 text-base">5 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 1 liter</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
+                                    </ul>
+                                    <div>
+                                        <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
+                                        <img src="https://i.ibb.co.com/C3Rn2tc0/contoh-minum.jpg" alt="Contoh Minum Air" className="w-full rounded-xl shadow-md border border-slate-200" />
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         {/* 4. TIDUR & PEMULIHAN */}
-                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-1">
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden md:col-span-2">
                             <div className="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex justify-between items-center">
                                 <h3 className="font-bold text-indigo-800 text-lg flex items-center gap-2"><i className="fas fa-moon text-indigo-600"></i> 4. Tidur & Pemulihan</h3>
                                 <span className="bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full">Max 10 Poin/Hari</span>
                             </div>
                             <div className="p-6">
                                 <p className="text-sm text-slate-600 mb-4 font-medium">Screenshot sleep tracker, alarm log, atau foto morning check-in.</p>
-                                <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>7 - 9 jam</span> <strong className="text-indigo-700 text-base">10 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>6 - &lt;7 jam atau &gt; 9 jam</span> <strong className="text-indigo-500 text-base">5 Poin</strong></li>
-                                    <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 6 jam</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
-                                </ul>
-                                <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
-                                <img src="https://i.ibb.co.com/FkWQBfCC/contoh-tidur.jpg" alt="Contoh Tidur & Pemulihan" className="w-full rounded-xl shadow-md border border-slate-200" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                    <ul className="text-sm text-slate-600 space-y-2">
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>7 - 9 jam</span> <strong className="text-indigo-700 text-base">10 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>6 - &lt;7 jam atau &gt; 9 jam</span> <strong className="text-indigo-500 text-base">5 Poin</strong></li>
+                                        <li className="flex justify-between items-center bg-slate-50 p-2 rounded"><span>&lt; 6 jam</span> <strong className="text-red-500 text-base">0 Poin</strong></li>
+                                    </ul>
+                                    <div>
+                                        <h4 className="text-sm font-bold text-slate-700 mb-3 border-b pb-1">Contoh Bukti Submission:</h4>
+                                        <img src="https://i.ibb.co.com/FkWQBfCC/contoh-tidur.jpg" alt="Contoh Tidur & Pemulihan" className="w-full rounded-xl shadow-md border border-slate-200" />
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -713,12 +725,19 @@
                                                 )}
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-start">
-                                                        <div>
+                                                        <div className="w-full">
                                                             <h4 className="font-bold text-slate-800">{sub.activity}</h4>
                                                             <p className="text-xs text-slate-500 mb-2">{new Date(sub.timestamp).toLocaleString('id-ID')}</p>
                                                             <span className={`text-xs font-bold px-2 py-1 rounded inline-block shadow-sm ${sub.status === 'pending' ? 'bg-amber-100 text-amber-700' : sub.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                                                                 {sub.status === 'approved' ? `Disetujui (+${sub.pointsAwarded} Pts)` : sub.status === 'pending' ? '⏳ Menunggu Validasi Admin' : '❌ Ditolak Admin'}
                                                             </span>
+                                                            
+                                                            {/* Menampilkan Komentar Admin (Opsional) */}
+                                                            {sub.adminComment && (
+                                                                <div className="mt-2 bg-white p-2 rounded-lg text-xs text-slate-600 border border-slate-200">
+                                                                    <i className="fas fa-comment-dots mr-1 text-slate-400"></i> <strong>Catatan Admin:</strong> {sub.adminComment}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                         
                                                         {sub.status === 'pending' && (
@@ -796,12 +815,19 @@
             }, {});
             const sortedHistoryUsers = Object.keys(groupedHistory).sort();
 
-            const handleAction = async (sub, actionType, customPoints = 0) => {
+            const handleAction = async (sub, actionType, customPoints = 0, adminComment = '') => {
                 const finalPoints = actionType === 'approve' ? customPoints : 0;
-                await db.ref('data/submissions/' + sub.id).update({ 
+                const updateData = {
                     status: actionType === 'approve' ? 'approved' : 'rejected', 
-                    pointsAwarded: finalPoints 
-                });
+                    pointsAwarded: finalPoints
+                };
+
+                // Menyimpan komentar admin jika ada isinya
+                if (adminComment && adminComment.trim() !== '') {
+                    updateData.adminComment = adminComment.trim();
+                }
+
+                await db.ref('data/submissions/' + sub.id).update(updateData);
                 
                 if (actionType === 'approve') {
                     const userProfile = profiles.find(p => p.id === sub.userId);
@@ -867,6 +893,24 @@
                 }
                 setAdminMessage(`🧹 Pembersihan Selesai! ${cleanedCount} gambar foto telah dihapus dari database.`);
                 setTimeout(() => setAdminMessage(''), 6000);
+            };
+
+            // Fungsi Export Excel / CSV 
+            const exportToCSV = () => {
+                let csvContent = "Username,Kelompok,Total Poin\n";
+                userProfiles.forEach(u => {
+                    csvContent += `${u.username},${u.group || 'Organik'},${u.totalPoints || 0}\n`;
+                });
+                
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", `Report_FitRewards_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
             };
 
             const handleDownload = (base64, username, timestamp) => {
@@ -971,7 +1015,10 @@
                             <i className="fas fa-book-open mr-1"></i> Aturan Poin
                         </button>
                         
-                        <div className="ml-auto pr-4">
+                        <div className="ml-auto pr-4 flex items-center gap-2">
+                            <button onClick={exportToCSV} className="bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg font-bold text-xs hover:bg-blue-200 transition shadow-sm flex items-center gap-2">
+                                <i className="fas fa-file-excel"></i> Download CSV
+                            </button>
                             <button onClick={handleCleanup} className="bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg font-bold text-xs hover:bg-amber-200 transition shadow-sm flex items-center gap-2">
                                 <i className="fas fa-broom"></i> Bersihkan Memori
                             </button>
@@ -1023,17 +1070,28 @@
                                                 <span className="text-xs text-slate-400 font-medium">{new Date(sub.timestamp).toLocaleString('id-ID')}</span>
                                             </div>
                                             <h4 className="font-bold text-lg text-slate-800">{sub.activity}</h4>
-                                            <div className="mt-4 pt-4 border-t border-slate-100 flex gap-3 items-center">
-                                                <div className="flex flex-col w-24">
-                                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Isi Poin</label>
-                                                    <input type="number" defaultValue={sub.aiRecommendedPoints} id={`pts-${sub.id}`} className="w-full px-2 py-2 border-2 border-slate-200 focus:border-emerald-500 rounded-lg font-bold text-center text-lg outline-none transition" />
+                                            
+                                            {/* Form Persetujuan & Komentar Admin */}
+                                            <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col gap-3">
+                                                <div className="flex gap-2 items-center">
+                                                    <div className="flex flex-col w-24">
+                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Isi Poin</label>
+                                                        <input type="number" defaultValue={sub.aiRecommendedPoints} id={`pts-${sub.id}`} className="w-full px-2 py-2 border-2 border-slate-200 focus:border-emerald-500 rounded-lg font-bold text-center text-lg outline-none transition" />
+                                                    </div>
+                                                    <div className="flex flex-col flex-1">
+                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Catatan (Opsional)</label>
+                                                        <input type="text" id={`comment-${sub.id}`} placeholder="Alasan disetujui/ditolak..." className="w-full px-3 py-2 border border-slate-200 focus:border-emerald-500 rounded-lg text-sm outline-none transition" />
+                                                    </div>
                                                 </div>
-                                                <button onClick={() => handleAction(sub, 'approve', Number(document.getElementById(`pts-${sub.id}`).value))} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg shadow-sm transition flex items-center justify-center gap-2 mt-4">
-                                                    <i className="fas fa-check-circle"></i> Setujui
-                                                </button>
-                                                <button onClick={() => handleAction(sub, 'reject')} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-3 px-4 rounded-lg transition mt-4" title="Tolak">
-                                                    <i className="fas fa-times"></i>
-                                                </button>
+                                                
+                                                <div className="flex gap-2">
+                                                    <button onClick={() => handleAction(sub, 'approve', Number(document.getElementById(`pts-${sub.id}`).value), document.getElementById(`comment-${sub.id}`).value)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
+                                                        <i className="fas fa-check-circle"></i> Setujui
+                                                    </button>
+                                                    <button onClick={() => handleAction(sub, 'reject', 0, document.getElementById(`comment-${sub.id}`).value)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-2 px-4 rounded-lg transition" title="Tolak">
+                                                        <i className="fas fa-times"></i> Tolak
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -1083,7 +1141,10 @@
                                                             )}
                                                             <div className="flex-1 min-w-0">
                                                                 <div className="flex justify-between items-start mb-1 gap-2">
-                                                                    <h4 className="font-bold text-slate-800 leading-tight truncate">{sub.activity}</h4>
+                                                                    <div className="truncate">
+                                                                        <h4 className="font-bold text-slate-800 leading-tight truncate">{sub.activity}</h4>
+                                                                        <p className="text-xs text-slate-400 mt-0.5">{new Date(sub.timestamp).toLocaleString('id-ID')}</p>
+                                                                    </div>
                                                                     
                                                                     <div className="flex gap-2 items-center flex-shrink-0">
                                                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide flex-shrink-0 ${sub.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
@@ -1101,7 +1162,12 @@
                                                                         )}
                                                                     </div>
                                                                 </div>
-                                                                <p className="text-xs text-slate-400 mt-1">{new Date(sub.timestamp).toLocaleString('id-ID')}</p>
+                                                                {/* Tampilkan Komentar Admin Jika Ada */}
+                                                                {sub.adminComment && (
+                                                                    <div className="mt-1 text-[10px] bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 inline-block max-w-full truncate" title={sub.adminComment}>
+                                                                        <i className="fas fa-comment-dots mr-1"></i>{sub.adminComment}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     ))}
