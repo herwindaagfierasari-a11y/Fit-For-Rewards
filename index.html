@@ -833,6 +833,7 @@
             const [showConfirmClean, setShowConfirmClean] = useState(false);
             
             const [editUser, setEditUser] = useState(null); 
+            const [newUsernameInput, setNewUsernameInput] = useState('');
             const [newPasswordInput, setNewPasswordInput] = useState('');
             const [newGroupInput, setNewGroupInput] = useState('Organik'); 
             
@@ -1040,19 +1041,47 @@
 
             const initiateEditUser = (user) => {
                 setEditUser(user);
+                setNewUsernameInput(user.username || '');
                 setNewPasswordInput(user.password || '');
                 setNewGroupInput(user.group || 'Organik');
                 setDeleteUserConfirm(null);
             };
 
             const confirmEditUser = async () => {
+                if (!newUsernameInput || newUsernameInput.trim() === '') {
+                    setAdminMessage("⚠️ Username tidak boleh kosong.");
+                    setTimeout(() => setAdminMessage(''), 4000);
+                    return;
+                }
+
+                const cleanUsername = newUsernameInput.toLowerCase().trim().replace(/\s/g, '');
+
+                // Cek apakah username sudah dipakai oleh karyawan lain
+                const isDuplicate = profiles.some(p => p.username === cleanUsername && p.id !== editUser.id);
+                if (isDuplicate) {
+                    setAdminMessage("⚠️ Username sudah dipakai karyawan lain.");
+                    setTimeout(() => setAdminMessage(''), 4000);
+                    return;
+                }
+
                 if (newPasswordInput && newPasswordInput.trim() !== '') {
                     try {
+                        // 1. Update profil karyawan
                         await db.ref('data/profiles/' + editUser.id).update({ 
+                            username: cleanUsername,
                             password: newPasswordInput.trim(),
                             group: newGroupInput
                         });
-                        setAdminMessage(`✅ Data akun @${editUser.username} berhasil diubah!`);
+
+                        // 2. Update username di semua riwayat submission lama agar poin/history tidak terputus
+                        const userSubs = submissions.filter(s => s.userId === editUser.id);
+                        for (const sub of userSubs) {
+                            await db.ref('data/submissions/' + sub.id).update({
+                                username: cleanUsername
+                            });
+                        }
+
+                        setAdminMessage(`✅ Data akun @${cleanUsername} berhasil diubah!`);
                         setTimeout(() => setAdminMessage(''), 4000);
                     } catch (err) {
                         setAdminMessage("⚠️ Gagal mengubah data.");
@@ -1569,12 +1598,13 @@
                                                 </td>
                                                 <td className="p-4 flex justify-end gap-2">
                                                     {editUser?.id === user.id ? (
-                                                        <div className="flex items-center gap-2 bg-blue-50 p-2 rounded-xl border border-blue-200 shadow-sm">
+                                                        <div className="flex items-center gap-2 bg-blue-50 p-2 rounded-xl border border-blue-200 shadow-sm flex-wrap justify-end">
+                                                            <input type="text" value={newUsernameInput} onChange={e => setNewUsernameInput(e.target.value.toLowerCase().replace(/\s/g, ''))} placeholder="Username baru" className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs outline-none w-28 font-medium" title="Ubah Username" />
                                                             <select value={newGroupInput} onChange={e => setNewGroupInput(e.target.value)} className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs outline-none bg-white font-bold text-slate-700">
                                                                 <option value="Organik">Organik</option>
                                                                 <option value="Mitra">Mitra</option>
                                                             </select>
-                                                            <input type="text" value={newPasswordInput} onChange={e => setNewPasswordInput(e.target.value)} placeholder="Password baru" className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs outline-none w-28 font-medium" autoFocus />
+                                                            <input type="text" value={newPasswordInput} onChange={e => setNewPasswordInput(e.target.value)} placeholder="Password baru" className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs outline-none w-28 font-medium" title="Ubah Password" />
                                                             <button onClick={confirmEditUser} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">Simpan</button>
                                                             <button onClick={() => setEditUser(null)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold transition">Batal</button>
                                                         </div>
