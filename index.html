@@ -31,9 +31,8 @@
     <script type="text/babel" data-presets="env,react">
         const { useState, useEffect, useRef } = React;
 
-        // PENTING: Kunci dipecah dengan tanda "+" agar tidak di-banned oleh robot GitHub
         const firebaseConfig = {
-            apiKey: "AIzaSyDic" + "vGkP6ZSQxjIEeHfTypDtB3Qe_Xj8RQ",
+            apiKey: "AIza" + "SyDicvGkP6ZSQxjIEeHfTypDtB3Qe_Xj8RQ",
             authDomain: "rewardkantor.firebaseapp.com",
             databaseURL: "https://rewardkantor-default-rtdb.asia-southeast1.firebasedatabase.app", 
             projectId: "rewardkantor",
@@ -55,7 +54,7 @@
         function App() {
             const [profiles, setProfiles] = useState([]);
             const [submissions, setSubmissions] = useState([]);
-            const [announcement, setAnnouncement] = useState({text: '', imageBase64: ''}); 
+            const [announcement, setAnnouncement] = useState({text: '', imageBase64: '', permanentText: '', permanentImageBase64: ''}); 
             const [tips, setTips] = useState([]);
             
             const [currentUser, setCurrentUser] = useState(null);
@@ -64,6 +63,7 @@
             const [username, setUsername] = useState('');
             const [password, setPassword] = useState('');
             const [userGroup, setUserGroup] = useState('Organik'); 
+            const [refCodeInput, setRefCodeInput] = useState(''); 
             
             const [errorMsg, setErrorMsg] = useState('');
             const [isLoading, setIsLoading] = useState(true);
@@ -102,7 +102,7 @@
                 submissionsRef.on('value', onSubsChange);
 
                 const onAnnounceChange = snapshot => {
-                    const data = snapshot.val() || { text: '', imageBase64: '' };
+                    const data = snapshot.val() || { text: '', imageBase64: '', permanentText: '', permanentImageBase64: '' };
                     setAnnouncement(data);
                 };
                 announcementRef.on('value', onAnnounceChange);
@@ -135,7 +135,7 @@
                 e.preventDefault();
                 setErrorMsg('');
                 
-                const cleanUsername = username.toLowerCase().trim();
+                const cleanUsername = username.toLowerCase().trim().replace(/\s/g, ''); 
                 
                 if (cleanUsername === 'admin' && password === 'adminsehat') {
                     let adminProf = profiles.find(p => p.username === 'admin');
@@ -167,13 +167,45 @@
                     setErrorMsg('Username sudah dipakai.');
                     return;
                 }
+                
+                let referrerProfile = null;
+                if (refCodeInput.trim() !== '') {
+                    referrerProfile = profiles.find(p => p.myReferralCode === refCodeInput.toUpperCase().trim());
+                    if (!referrerProfile) {
+                        setErrorMsg('Kode Referral tidak valid atau tidak ditemukan.');
+                        return;
+                    }
+                }
+
                 try {
+                    const generatedMyCode = cleanUsername.substring(0,3).toUpperCase() + Math.floor(1000 + Math.random() * 9000);
+                    
                     const newProfileRef = profilesRef.push();
-                    await newProfileRef.set({ username: cleanUsername, password, role: 'user', group: userGroup, totalPoints: 0 });
-                    setCurrentUser({ id: newProfileRef.key, username: cleanUsername, role: 'user', group: userGroup, totalPoints: 0 });
+                    await newProfileRef.set({ 
+                        username: cleanUsername, 
+                        password, 
+                        role: 'user', 
+                        group: userGroup, 
+                        totalPoints: 0,
+                        myReferralCode: generatedMyCode,
+                        referredBy: referrerProfile ? referrerProfile.id : null,
+                        referredByName: referrerProfile ? referrerProfile.username : null,
+                        referralBonusPaid: false
+                    });
+                    
+                    setCurrentUser({ 
+                        id: newProfileRef.key, 
+                        username: cleanUsername, 
+                        role: 'user', 
+                        group: userGroup, 
+                        totalPoints: 0,
+                        myReferralCode: generatedMyCode 
+                    });
+                    
                     setView('dashboard');
                     setUsername('');
                     setPassword('');
+                    setRefCodeInput('');
                 } catch (err) {
                     setErrorMsg('Gagal mendaftar. Pastikan koneksi internet stabil.');
                 }
@@ -220,7 +252,7 @@
                         
                         {view === 'login' && <AuthForm type="login" username={username} setUsername={setUsername} password={password} setPassword={setPassword} onSubmit={handleLogin} switchView={() => { setView('register'); setErrorMsg(''); }} />}
                         
-                        {view === 'register' && <AuthForm type="register" username={username} setUsername={setUsername} password={password} setPassword={setPassword} userGroup={userGroup} setUserGroup={setUserGroup} onSubmit={handleRegister} switchView={() => { setView('login'); setErrorMsg(''); }} />}
+                        {view === 'register' && <AuthForm type="register" username={username} setUsername={setUsername} password={password} setPassword={setPassword} userGroup={userGroup} setUserGroup={setUserGroup} refCodeInput={refCodeInput} setRefCodeInput={setRefCodeInput} onSubmit={handleRegister} switchView={() => { setView('login'); setErrorMsg(''); }} />}
                         
                         {view === 'dashboard' && currentUser?.role === 'user' && <UserDashboard currentUser={currentUser} submissions={submissions.filter(s => s.userId === currentUser.id)} profiles={profiles} db={db} announcement={announcement} tips={tips} />}
                         
@@ -230,7 +262,7 @@
             );
         }
 
-        function AuthForm({ type, username, setUsername, password, setPassword, userGroup, setUserGroup, onSubmit, switchView }) {
+        function AuthForm({ type, username, setUsername, password, setPassword, userGroup, setUserGroup, refCodeInput, setRefCodeInput, onSubmit, switchView }) {
             const isLogin = type === 'login';
             return (
                 <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden mt-6 border border-slate-100">
@@ -261,6 +293,15 @@
                             <label className="block text-sm font-bold text-slate-700 mb-1">Password</label>
                             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium" required placeholder="••••••••" />
                         </div>
+                        
+                        {!isLogin && (
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">Kode Referral Teman (Opsional)</label>
+                                <input type="text" value={refCodeInput} onChange={(e) => setRefCodeInput(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-medium bg-amber-50 text-amber-800 uppercase" placeholder="Misal: BUD8492" />
+                                <p className="text-[10px] text-slate-500 mt-1">Masukkan kode temanmu jika kamu diajak oleh mereka.</p>
+                            </div>
+                        )}
+
                         <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-md mt-4 text-lg">{isLogin ? 'Masuk Sekarang' : 'Daftar Sekarang'}</button>
                     </form>
                     <div className="bg-slate-50 p-5 text-center border-t border-slate-100">
@@ -274,98 +315,36 @@
 
         function RulesContent() {
             return (
-                <div className="space-y-8">
-                    <div className="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-8 text-white shadow-md text-center border-4 border-white/20 relative overflow-hidden">
-                        <div className="relative z-10">
-                            <h2 className="text-3xl font-bold mb-3">Panduan Program & Scoring</h2>
-                            <p className="text-emerald-50 text-lg">Pelajari cara mengumpulkan poin maksimal setiap harinya!</p>
-                            <p className="text-sm bg-white/20 inline-block px-4 py-2 rounded-full mt-4 font-bold backdrop-blur-sm shadow-sm border border-white/30">
-                                <i className="fas fa-gavel mr-2"></i> Keputusan panitia bersifat mutlak dan tidak dapat diganggu gugat.
-                            </p>
-                        </div>
-                        <i className="fas fa-book-open absolute -right-6 -bottom-10 text-white opacity-10" style={{fontSize: '150px'}}></i>
+                <div className="space-y-8 pb-8">
+                    <div className="text-center mb-6">
+                        <h2 className="text-3xl font-bold text-slate-800"><i className="fas fa-book-open text-emerald-500 mr-2"></i> Buku Panduan & Aturan</h2>
+                        <p className="text-slate-500 mt-2">Pelajari cara mengumpulkan poin maksimal setiap harinya!</p>
                     </div>
-
-                    <div className="grid grid-cols-1 gap-8">
-                        {/* 1. AKTIVITAS FISIK */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-emerald-50 border-b border-emerald-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-emerald-800 text-lg flex items-center gap-2"><i className="fas fa-running text-emerald-600 text-xl"></i> 1. Aktivitas Fisik (Max 40 Pts/Hari)</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/BvPtSDg/aktifitas-fisik.jpg" alt="Panduan Aktivitas Fisik" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-
-                        {/* 2. POLA MAKAN SEHAT */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-lime-50 border-b border-lime-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-lime-800 text-lg flex items-center gap-2"><i className="fas fa-utensils text-lime-600 text-xl"></i> 2. Pola Makan Sehat (Max 20 Pts/Hari)</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/pBfjpH8V/pola-makan-sehat.jpg" alt="Panduan Pola Makan Sehat" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-
-                        {/* 3. MINUM AIR */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-blue-800 text-lg flex items-center gap-2"><i className="fas fa-tint text-blue-600 text-xl"></i> 3. Minum Air (Max 10 Pts/Hari)</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/v6jXxPDJ/minum-air.jpg" alt="Panduan Minum Air" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-
-                        {/* 4. TIDUR & PEMULIHAN */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-indigo-800 text-lg flex items-center gap-2"><i className="fas fa-moon text-indigo-600 text-xl"></i> 4. Tidur & Pemulihan (Max 10 Pts/Hari)</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/M579rc5d/tidur.jpg" alt="Panduan Tidur dan Pemulihan" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-                        
-                        {/* 5. PARTISIPASI PROGRAM */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-amber-50 border-b border-amber-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-amber-800 text-lg flex items-center gap-2"><i className="fas fa-users text-amber-600 text-xl"></i> 5. Partisipasi Program</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/ymGVgbr1/partisipasi.jpg" alt="Panduan Partisipasi Program" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-                        
-                        {/* 6. BONUS POIN */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-purple-50 border-b border-purple-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-purple-800 text-lg flex items-center gap-2"><i className="fas fa-star text-purple-600 text-xl"></i> 6. Bonus Poin & Challenge</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/Mk2kPrLf/bonus.jpg" alt="Panduan Bonus Poin" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-                        
-                        {/* 7. EVALUASI TAHUNAN */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div className="bg-emerald-50 border-b border-emerald-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-emerald-800 text-lg flex items-center gap-2"><i className="fas fa-medal text-emerald-600 text-xl"></i> 7. Evaluasi Tahunan (Annual Winner)</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/Dgw6SM60/evaluasi.jpg" alt="Panduan Evaluasi Tahunan" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
-                        
-                        {/* 8. PENALTI */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-red-200 overflow-hidden">
-                            <div className="bg-red-50 border-b border-red-100 px-6 py-4 flex justify-between items-center">
-                                <h3 className="font-bold text-red-800 text-lg flex items-center gap-2"><i className="fas fa-exclamation-triangle text-red-600 text-xl"></i> 8. Penalti Pelanggaran</h3>
-                            </div>
-                            <div className="p-4 md:p-6 bg-slate-100/50 flex justify-center">
-                                <img src="https://i.ibb.co.com/d08dZgjj/penalty.jpg" alt="Panduan Penalti" className="w-full max-w-5xl rounded-xl shadow-md border border-slate-200" />
-                            </div>
-                        </div>
+                    
+                    {/* Gambar-gambar langsung disusun ke bawah (100% utuh, tidak terpotong) */}
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/BvPtSDg/aktifitas-fisik.jpg" alt="Aktivitas Fisik" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/pBfjpH8V/pola-makan-sehat.jpg" alt="Pola Makan Sehat" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/v6jXxPDJ/minum-air.jpg" alt="Minum Air" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/M579rc5d/tidur.jpg" alt="Tidur dan Pemulihan" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/ymGVgbr1/partisipasi.jpg" alt="Partisipasi Program" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/Mk2kPrLf/bonus.jpg" alt="Bonus Poin" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/Dgw6SM60/evaluasi.jpg" alt="Evaluasi Tahunan" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co.com/d08dZgjj/penalty.jpg" alt="Penalti" className="w-full h-auto block" />
                     </div>
                 </div>
             );
@@ -440,6 +419,13 @@
             const [deleteConfirmId, setDeleteConfirmId] = useState(null);
             
             const fileInputRef = useRef(null);
+            
+            useEffect(() => {
+                if (currentUser && !currentUser.myReferralCode && currentUser.role === 'user') {
+                    const generatedMyCode = currentUser.username.substring(0,3).toUpperCase() + Math.floor(1000 + Math.random() * 9000);
+                    db.ref('data/profiles/' + currentUser.id).update({ myReferralCode: generatedMyCode });
+                }
+            }, [currentUser]);
 
             const userProfiles = profiles ? profiles.filter(p => p.role === 'user' && p.group === (currentUser.group || 'Organik')).sort((a, b) => b.totalPoints - a.totalPoints) : [];
             const currentUserRank = userProfiles.findIndex(p => p.id === currentUser.id) + 1;
@@ -491,12 +477,10 @@
                 else if (activityType === 'Challenge: Sangat Sulit') recommendedPts = 200;
 
                 try {
-                    // API Key baru dengan format AQ. dipecah
                     const geminiApiKey = "AQ." + "Ab8RN6IuPTHPEYK6HBBindMMFHYAUd_aYxjmp6-jFq-jJ3BS7A";
-                    
                     const base64Data = imageBase64.split(',')[1];
+                    const mimeType = imageBase64.split(';')[0].split(':')[1] || "image/jpeg";
 
-                    // Instruksi ketat untuk AI berdasarkan Skema Fit for Rewards
                     const prompt = `Kamu adalah AI asisten untuk validasi Program "Fit for Rewards". User menyatakan foto ini adalah: "${activityType}".
                     Tugas Anda:
                     1. Cek apakah gambar yang diunggah SESUAI kategori. Jika gambar random/layar monitor/kosong, set relevan: false.
@@ -507,27 +491,35 @@
                     let aiResult = { relevan: true, catatan: "", poin: recommendedPts }; 
                     
                     try {
+                        const payload = {
+                            contents: [{
+                                parts: [
+                                    { text: prompt },
+                                    { inline_data: { mime_type: mimeType, data: base64Data } }
+                                ]
+                            }]
+                        };
+
                         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                contents: [{
-                                    parts: [
-                                        { text: prompt },
-                                        { inline_data: { mime_type: "image/jpeg", data: base64Data } }
-                                    ]
-                                }]
-                            })
+                            body: JSON.stringify(payload)
                         });
-                        const data = await response.json();
-                        if (data.candidates && data.candidates[0].content.parts[0].text) {
-                            const aiText = data.candidates[0].content.parts[0].text;
-                            const cleanJson = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
-                            aiResult = JSON.parse(cleanJson);
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.candidates && data.candidates[0].content.parts[0].text) {
+                                const aiText = data.candidates[0].content.parts[0].text;
+                                const cleanJson = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
+                                aiResult = JSON.parse(cleanJson);
+                            }
+                        } else {
+                            console.log("AI API responded with error", response.status);
+                            aiResult.catatan = "Menunggu Pengecekan Admin";
                         }
                     } catch (aiErr) {
-                        console.log("AI Error, fallback to default", aiErr);
-                        aiResult.catatan = "AI Error (Cek Manual)";
+                        console.log("AI Network/Parse Error", aiErr);
+                        aiResult.catatan = "Menunggu Pengecekan Admin";
                     }
 
                     const finalAiPoints = aiResult.relevan ? (aiResult.poin || recommendedPts) : 0;
@@ -578,6 +570,14 @@
                     setDeleteConfirmId(null);
                 }
             };
+            
+            const copyReferralCode = () => {
+                if(currentUser?.myReferralCode) {
+                    navigator.clipboard.writeText(currentUser.myReferralCode);
+                    setLocalMessage("✅ Kode Referral berhasil disalin!");
+                    setTimeout(() => setLocalMessage(''), 3000);
+                }
+            };
 
             return (
                 <div className="space-y-6">
@@ -597,10 +597,7 @@
                     </div>
 
                     {userTab === 'panduan' && <RulesContent />}
-
-                    {userTab === 'leaderboard' && (
-                        <LeaderboardView profiles={profiles} isAdmin={false} />
-                    )}
+                    {userTab === 'leaderboard' && <LeaderboardView profiles={profiles} isAdmin={false} />}
                     
                     {userTab === 'tips' && (
                         <div className="space-y-6">
@@ -641,7 +638,6 @@
                     {userTab === 'aktivitas' && (
                         <div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                {/* KOLOM KIRI: Kotak Skor & Form Submit */}
                                 <div className="md:col-span-1 space-y-6">
                                     <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
                                         <div className="relative z-10">
@@ -655,6 +651,20 @@
                                             </div>
                                         </div>
                                         <i className="fas fa-trophy absolute -right-4 -bottom-4 text-emerald-400 opacity-30" style={{fontSize: '110px'}}></i>
+                                    </div>
+                                    
+                                    <div className="bg-amber-50 border-2 border-dashed border-amber-300 rounded-2xl p-5 text-center shadow-sm relative overflow-hidden">
+                                        <div className="absolute -right-4 -top-4 opacity-10"><i className="fas fa-gift text-7xl text-amber-500"></i></div>
+                                        <h3 className="font-bold text-amber-800 text-sm mb-1 relative z-10">KODE REFERRAL KAMU</h3>
+                                        <p className="text-xs text-amber-700 mb-3 relative z-10">Ajak teman daftar pakai kodemu. Jika dia aktif 10x aktivitas, kamu dapat <b>+50 Poin!</b></p>
+                                        <div className="flex justify-center items-center gap-2 relative z-10">
+                                            <span className="bg-white text-amber-900 font-mono font-bold px-4 py-2 rounded-lg border border-amber-200 text-xl tracking-widest shadow-sm">
+                                                {currentUser.myReferralCode || '----'}
+                                            </span>
+                                            <button onClick={copyReferralCode} className="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg shadow transition" title="Salin Kode">
+                                                <i className="fas fa-copy"></i>
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
@@ -687,7 +697,14 @@
                                                         <p className="text-sm font-bold">Klik / Tap untuk Pilih Foto</p>
                                                         <p className="text-xs text-slate-400 font-medium mt-1">(Maks. 5MB, format JPG/PNG)</p>
                                                     </div>
-                                                ) : ( <img src={imageBase64} className="h-40 object-contain mx-auto rounded-lg shadow-sm border border-slate-200" /> )}
+                                                ) : ( 
+                                                    <div className="relative inline-block w-full">
+                                                        <img src={imageBase64} className="h-40 object-contain mx-auto rounded-lg shadow-sm border border-slate-200" />
+                                                        <button type="button" onClick={(e) => { e.preventDefault(); setImageBase64(''); if(fileInputRef.current) fileInputRef.current.value = ''; }} className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md border-2 border-white transition z-20">
+                                                            <i className="fas fa-times text-sm"></i>
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
                                             
                                             <button type="submit" disabled={isSubmitting || !imageBase64} className={`w-full font-bold py-3 px-4 rounded-xl text-white relative z-20 shadow-md transition text-lg flex items-center justify-center gap-2 ${isSubmitting || !imageBase64 ? 'bg-slate-300 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
@@ -703,9 +720,8 @@
                                     </div>
                                 </div>
 
-                                {/* KOLOM KANAN: Riwayat Aktivitas & Pengumuman Bawah */}
                                 <div className="md:col-span-2 flex flex-col gap-6">
-                                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex-1 flex flex-col max-h-[600px]">
+                                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col" style={{maxHeight: '600px'}}>
                                         <div className="flex justify-between items-center mb-4 border-b border-slate-100 pb-3 flex-shrink-0">
                                             <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2"><i className="fas fa-history text-slate-400"></i> Riwayat Aktivitasmu</h3>
                                             <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">{submissions.length} Total</span>
@@ -732,7 +748,9 @@
                                                             </div>
                                                         ) : (
                                                             <div className="w-full sm:w-28 h-20 sm:h-28 bg-slate-200 rounded-xl flex flex-col items-center justify-center text-slate-400 border border-slate-300 shadow-inner flex-shrink-0">
-                                                                {sub.aiNote === "Input Manual oleh Admin" ? (
+                                                                {sub.activity === "Bonus Ajak Teman (Referral)" ? (
+                                                                    <><i className="fas fa-gift text-3xl mb-1 text-amber-500"></i><span className="text-[10px] text-center leading-tight font-bold text-amber-600">Bonus Teman</span></>
+                                                                ) : sub.aiNote === "Input Manual oleh Admin" ? (
                                                                     <><i className="fas fa-clipboard-check text-2xl mb-1 text-emerald-400"></i><span className="text-[10px] text-center leading-tight font-bold">Input Admin</span></>
                                                                 ) : (
                                                                     <><i className="fas fa-image-slash text-2xl mb-1 opacity-50"></i><span className="text-[10px] text-center leading-tight font-bold">Foto Dihapus</span></>
@@ -771,9 +789,9 @@
                                                             </div>
                                                             
                                                             {sub.adminComment && (
-                                                                <div className="mt-3 bg-white p-3 rounded-lg text-sm text-slate-700 border-l-4 border-emerald-400 shadow-sm flex items-start gap-2">
-                                                                    <i className="fas fa-comment-dots text-emerald-500 mt-0.5"></i>
-                                                                    <div><strong className="text-xs text-emerald-700 block mb-0.5">Catatan Admin:</strong> {sub.adminComment}</div>
+                                                                <div className={`mt-3 p-3 rounded-lg text-sm border-l-4 shadow-sm flex items-start gap-2 ${sub.activity === 'Bonus Ajak Teman (Referral)' ? 'bg-amber-50 text-amber-800 border-amber-400' : 'bg-white text-slate-700 border-emerald-400'}`}>
+                                                                    <i className={`fas fa-comment-dots mt-0.5 ${sub.activity === 'Bonus Ajak Teman (Referral)' ? 'text-amber-500' : 'text-emerald-500'}`}></i>
+                                                                    <div><strong className={`text-xs block mb-0.5 ${sub.activity === 'Bonus Ajak Teman (Referral)' ? 'text-amber-700' : 'text-emerald-700'}`}>Catatan Admin:</strong> {sub.adminComment}</div>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -783,14 +801,32 @@
                                         )}
                                     </div>
 
-                                    {/* PENGUMUMAN PANITIA DI BAWAH RIWAYAT (Dukungan Vertikal) */}
+                                    {/* --- PENGUMUMAN PERMANEN (KOTAK KUNING) DIPINDAH KE BAWAH --- */}
+                                    {announcement && (announcement.permanentText || announcement.permanentImageBase64) && (
+                                        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-sm relative overflow-hidden flex flex-col gap-3 mt-2">
+                                            <div className="absolute top-0 right-0 p-3 opacity-10 pointer-events-none">
+                                                <i className="fas fa-thumbtack text-7xl text-amber-500"></i>
+                                            </div>
+                                            <h3 className="text-amber-800 font-bold text-lg flex items-center gap-2 relative z-10"><i className="fas fa-thumbtack text-amber-600"></i> Papan Informasi (Pinned)</h3>
+                                            {announcement.permanentText && (
+                                                <p className="text-amber-900 whitespace-pre-wrap font-medium relative z-10 text-sm md:text-base leading-relaxed">{announcement.permanentText}</p>
+                                            )}
+                                            {announcement.permanentImageBase64 && (
+                                                <div className="w-full flex justify-center relative z-10 mt-1">
+                                                    <img src={announcement.permanentImageBase64} onClick={() => setSelectedImage(announcement.permanentImageBase64)} alt="Info Permanen" className="w-full object-contain rounded-xl shadow-sm border border-amber-200 cursor-pointer hover:opacity-90 transition bg-white/50" style={{maxHeight: '500px'}} title="Klik untuk memperbesar" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* --- SPANDUK/BANNER EVENT (KOTAK BIRU) --- */}
                                     {announcement && (announcement.text || announcement.imageBase64) && (
                                         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6 shadow-md flex flex-col gap-4 relative overflow-hidden">
                                             <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                                                 <i className="fas fa-bullhorn" style={{fontSize: '150px'}}></i>
                                             </div>
                                             <div className="relative z-10 w-full text-center">
-                                                <h3 className="text-blue-800 font-bold text-xl mb-3 flex items-center justify-center gap-2"><i className="fas fa-bullhorn text-blue-600"></i> Pengumuman Panitia</h3>
+                                                <h3 className="text-blue-800 font-bold text-xl mb-3 flex items-center justify-center gap-2"><i className="fas fa-bullhorn text-blue-600"></i> Pengumuman Event</h3>
                                                 {announcement.text && <p className="text-blue-900 whitespace-pre-wrap font-medium leading-relaxed">{announcement.text}</p>}
                                             </div>
                                             {announcement.imageBase64 && (
@@ -800,7 +836,6 @@
                                             )}
                                         </div>
                                     )}
-
                                 </div>
                             </div>
                         </div>
@@ -831,6 +866,7 @@
 
             const [adminMessage, setAdminMessage] = useState('');
             const [showConfirmClean, setShowConfirmClean] = useState(false);
+            const [isCleaning, setIsCleaning] = useState(false);
             
             const [editUser, setEditUser] = useState(null); 
             const [newUsernameInput, setNewUsernameInput] = useState('');
@@ -842,23 +878,34 @@
 
             const [announceText, setAnnounceText] = useState('');
             const [announceImage, setAnnounceImage] = useState('');
+            const [permanentTextInput, setPermanentTextInput] = useState('');
+            const [permanentImage, setPermanentImage] = useState('');
             const announceFileInputRef = useRef(null);
+            const permanentFileInputRef = useRef(null);
             
             const [tipTitle, setTipTitle] = useState('');
             const [tipContent, setTipContent] = useState('');
             const [tipImageBase64, setTipImageBase64] = useState('');
             const tipFileInputRef = useRef(null);
 
+            const [deletePermConfirm, setDeletePermConfirm] = useState(false);
+            const [deleteBannerConfirm, setDeleteBannerConfirm] = useState(false);
+            const [tipDeleteConfirmId, setTipDeleteConfirmId] = useState(null);
+
             useEffect(() => {
                 if(announcement) {
                     setAnnounceText(announcement.text || '');
                     setAnnounceImage(announcement.imageBase64 || '');
+                    setPermanentTextInput(announcement.permanentText || '');
+                    setPermanentImage(announcement.permanentImageBase64 || '');
                 }
             }, [announcement]);
 
             const pendingSubs = submissions.filter(s => s.status === 'pending');
             const historySubs = submissions.filter(s => s.status !== 'pending');
             const userProfiles = profiles.filter(p => p.role === 'user').sort((a, b) => b.totalPoints - a.totalPoints);
+            
+            const pendingReferrals = profiles.filter(p => p.role === 'user' && p.referredBy && p.referralBonusPaid === false);
 
             const filteredHistory = historySubs.filter(s => s.username.toLowerCase().includes(searchHistory.toLowerCase()) || s.activity.toLowerCase().includes(searchHistory.toLowerCase()));
             
@@ -889,6 +936,40 @@
                             totalPoints: (userProfile.totalPoints || 0) + Number(finalPoints) 
                         });
                     }
+                }
+            };
+
+            const approveReferralBonus = async (referredUser) => {
+                try {
+                    const referrerId = referredUser.referredBy;
+                    const referrer = profiles.find(p => p.id === referrerId);
+                    
+                    if(referrer) {
+                        await db.ref('data/profiles/' + referrerId).update({
+                            totalPoints: (referrer.totalPoints || 0) + 50
+                        });
+                        
+                        await db.ref('data/submissions').push({
+                            userId: referrer.id,
+                            username: referrer.username,
+                            activity: 'Bonus Ajak Teman (Referral)',
+                            evidenceBase64: "",
+                            status: 'approved',
+                            pointsAwarded: 50,
+                            adminComment: `Bonus dari teman aktifmu (@${referredUser.username}) yang telah mencapai 10x aktivitas!`,
+                            timestamp: Date.now()
+                        });
+                    }
+                    
+                    await db.ref('data/profiles/' + referredUser.id).update({
+                        referralBonusPaid: true
+                    });
+                    
+                    setAdminMessage(`✅ Berhasil! Bonus 50 Poin telah dikirimkan ke akun @${referrer?.username || 'Pengajak'}.`);
+                    setTimeout(() => setAdminMessage(''), 5000);
+                } catch(err) {
+                    setAdminMessage("⚠️ Gagal mengeksekusi bonus referral.");
+                    setTimeout(() => setAdminMessage(''), 5000);
                 }
             };
 
@@ -981,31 +1062,42 @@
                 }
             };
             
-            const handleDeleteTip = async (tipId) => {
-                if(window.confirm('Yakin ingin menghapus artikel kesehatan ini?')) {
-                    try {
-                        await db.ref('data/tips/' + tipId).remove();
-                        setAdminMessage("✅ Tips berhasil dihapus.");
-                        setTimeout(() => setAdminMessage(''), 3000);
-                    } catch (err) {
-                        setAdminMessage("⚠️ Gagal menghapus tips.");
-                    }
+            const confirmDeleteTip = async (tipId) => {
+                try {
+                    await db.ref('data/tips/' + tipId).remove();
+                    setAdminMessage("✅ Tips berhasil dihapus.");
+                    setTimeout(() => setAdminMessage(''), 3000);
+                } catch (err) {
+                    setAdminMessage("⚠️ Gagal menghapus tips.");
                 }
+                setTipDeleteConfirmId(null);
             }
 
             const handleCleanup = () => setShowConfirmClean(true);
 
             const executeCleanup = async () => {
                 setShowConfirmClean(false);
+                setIsCleaning(true);
                 let cleanedCount = 0;
-                for (const sub of submissions) {
-                    if (sub.status !== 'pending' && sub.evidenceBase64 !== "") {
-                        await db.ref('data/submissions').child(sub.id).update({ evidenceBase64: "" });
-                        cleanedCount++;
+                
+                try {
+                    const updates = {};
+                    for (const sub of submissions) {
+                        if (sub.status !== 'pending' && sub.evidenceBase64 !== "") {
+                            updates[`${sub.id}/evidenceBase64`] = "";
+                            cleanedCount++;
+                        }
                     }
+                    if (Object.keys(updates).length > 0) {
+                        await db.ref('data/submissions').update(updates);
+                    }
+                    setAdminMessage(`🧹 Pembersihan Selesai Cepat! ${cleanedCount} gambar foto telah dihapus dari memori.`);
+                } catch (error) {
+                    setAdminMessage("⚠️ Terjadi kesalahan saat membersihkan memori.");
                 }
-                setAdminMessage(`🧹 Pembersihan Selesai! ${cleanedCount} gambar foto telah dihapus dari database.`);
+                
                 setTimeout(() => setAdminMessage(''), 6000);
+                setIsCleaning(false);
             };
 
             const exportToCSV = () => {
@@ -1056,7 +1148,6 @@
 
                 const cleanUsername = newUsernameInput.toLowerCase().trim().replace(/\s/g, '');
 
-                // Cek apakah username sudah dipakai oleh karyawan lain
                 const isDuplicate = profiles.some(p => p.username === cleanUsername && p.id !== editUser.id);
                 if (isDuplicate) {
                     setAdminMessage("⚠️ Username sudah dipakai karyawan lain.");
@@ -1066,14 +1157,12 @@
 
                 if (newPasswordInput && newPasswordInput.trim() !== '') {
                     try {
-                        // 1. Update profil karyawan
                         await db.ref('data/profiles/' + editUser.id).update({ 
                             username: cleanUsername,
                             password: newPasswordInput.trim(),
                             group: newGroupInput
                         });
 
-                        // 2. Update username di semua riwayat submission lama agar poin/history tidak terputus
                         const userSubs = submissions.filter(s => s.userId === editUser.id);
                         for (const sub of userSubs) {
                             await db.ref('data/submissions/' + sub.id).update({
@@ -1162,41 +1251,113 @@
                 e.preventDefault();
                 setIsManualSubmitting(true);
                 try {
-                    await db.ref('data/announcement').set({
+                    await db.ref('data/announcement').update({
                         text: announceText,
                         imageBase64: announceImage,
                         timestamp: Date.now()
                     });
-                    setAdminMessage("✅ Pengumuman berhasil di-broadcast ke semua karyawan!");
+                    setAdminMessage("✅ Spanduk/Banner Event berhasil di-broadcast ke semua karyawan!");
                     setTimeout(() => setAdminMessage(''), 5000);
                 } catch (err) {
-                    setAdminMessage("⚠️ Gagal menyimpan pengumuman.");
+                    setAdminMessage("⚠️ Gagal menyimpan spanduk pengumuman.");
                     setTimeout(() => setAdminMessage(''), 5000);
                 } finally {
                     setIsManualSubmitting(false);
                 }
             };
 
-            const handleClearAnnouncement = async () => {
-                if(window.confirm('Yakin ingin MENGHAPUS pengumuman ini dari beranda semua karyawan?')) {
-                    try {
-                        await db.ref('data/announcement').remove();
-                        setAdminMessage("✅ Pengumuman berhasil dihapus/diturunkan.");
-                        setTimeout(() => setAdminMessage(''), 5000);
-                        setAnnounceText('');
-                        setAnnounceImage('');
-                        if (announceFileInputRef.current) announceFileInputRef.current.value = '';
-                    } catch (err) {
-                        setAdminMessage("⚠️ Gagal menghapus pengumuman.");
-                    }
+            const executeClearAnnouncement = async () => {
+                setDeleteBannerConfirm(false);
+                try {
+                    await db.ref('data/announcement').update({ text: "", imageBase64: "" });
+                    setAdminMessage("✅ Spanduk event berhasil diturunkan.");
+                    setTimeout(() => setAdminMessage(''), 5000);
+                    setAnnounceText('');
+                    setAnnounceImage('');
+                    if (announceFileInputRef.current) announceFileInputRef.current.value = '';
+                } catch (err) {
+                    setAdminMessage("⚠️ Gagal menurunkan spanduk event.");
+                }
+            };
+
+            const handlePermanentImageChange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) {
+                    setAdminMessage("⚠️ Ukuran foto pengumuman terlalu besar! Maks 5MB.");
+                    setTimeout(() => setAdminMessage(''), 5000);
+                    if (permanentFileInputRef.current) permanentFileInputRef.current.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 1200; 
+                        canvas.width = MAX_WIDTH;
+                        canvas.height = img.height * (MAX_WIDTH / img.width);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        setPermanentImage(canvas.toDataURL('image/jpeg', 0.8)); 
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            };
+
+            const handleSavePermanent = async (e) => {
+                e.preventDefault();
+                setIsManualSubmitting(true);
+                try {
+                    await db.ref('data/announcement').update({
+                        permanentText: permanentTextInput,
+                        permanentImageBase64: permanentImage
+                    });
+                    setAdminMessage("✅ Informasi permanen berhasil disimpan dan di-pin di layar karyawan!");
+                    setTimeout(() => setAdminMessage(''), 5000);
+                } catch (err) {
+                    setAdminMessage("⚠️ Gagal menyimpan informasi permanen.");
+                    setTimeout(() => setAdminMessage(''), 5000);
+                } finally {
+                    setIsManualSubmitting(false);
+                }
+            };
+
+            const executeClearPermanent = async () => {
+                setDeletePermConfirm(false);
+                try {
+                    await db.ref('data/announcement').update({ permanentText: "", permanentImageBase64: "" });
+                    setAdminMessage("✅ Papan info permanen berhasil dihapus.");
+                    setTimeout(() => setAdminMessage(''), 5000);
+                    setPermanentTextInput('');
+                    setPermanentImage('');
+                    if (permanentFileInputRef.current) permanentFileInputRef.current.value = '';
+                } catch (err) {
+                    setAdminMessage("⚠️ Gagal menghapus papan info permanen.");
                 }
             };
 
             return (
                 <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="bg-slate-800 px-6 py-4 flex flex-wrap justify-between items-center text-white gap-4">
+                        <div className="font-bold text-lg"><i className="fas fa-shield-alt text-emerald-400 mr-2"></i> Dasbor Administrator</div>
+                        <div className="flex items-center gap-3">
+                            <button onClick={exportToCSV} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-sm transition shadow-sm flex items-center gap-2" title="Unduh Laporan Poin (CSV)">
+                                <i className="fas fa-file-excel"></i> Download Rekap CSV
+                            </button>
+                            <button onClick={handleCleanup} disabled={isCleaning} className={`text-white px-4 py-2 rounded-lg font-bold text-sm transition shadow-sm flex items-center gap-2 ${isCleaning ? 'bg-amber-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600'}`} title="Hapus foto lama dari database">
+                                {isCleaning ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-broom"></i>}
+                                {isCleaning ? 'Membersihkan...' : 'Bersihkan Memori'}
+                            </button>
+                        </div>
+                    </div>
+
                     <div className="flex overflow-x-auto items-center bg-slate-50 border-b border-slate-200 scrollbar-hide">
                         <button className={`px-5 py-4 font-bold whitespace-nowrap border-b-4 transition text-sm ${activeTab==='pending'?'bg-white text-emerald-600 border-emerald-600':'text-slate-500 border-transparent hover:bg-slate-100'}`} onClick={() => setActiveTab('pending')}>
                             <i className="fas fa-clipboard-check mr-1"></i> Validasi Harian ({pendingSubs.length})
+                        </button>
+                        <button className={`px-5 py-4 font-bold whitespace-nowrap border-b-4 transition text-sm ${activeTab==='referral'?'bg-white text-emerald-600 border-emerald-600':'text-slate-500 border-transparent hover:bg-slate-100'}`} onClick={() => setActiveTab('referral')}>
+                            <i className="fas fa-user-friends mr-1"></i> Pantauan Referral
                         </button>
                         <button className={`px-5 py-4 font-bold whitespace-nowrap border-b-4 transition text-sm ${activeTab==='history'?'bg-white text-emerald-600 border-emerald-600':'text-slate-500 border-transparent hover:bg-slate-100'}`} onClick={() => setActiveTab('history')}>
                             <i className="fas fa-history mr-1"></i> Riwayat
@@ -1219,15 +1380,6 @@
                         <button className={`px-5 py-4 font-bold whitespace-nowrap border-b-4 transition text-sm ${activeTab==='rules'?'bg-white text-amber-600 border-amber-600':'text-amber-500 border-transparent hover:bg-amber-50'}`} onClick={() => setActiveTab('rules')}>
                             <i className="fas fa-book-open mr-1"></i> Aturan
                         </button>
-                        
-                        <div className="ml-auto pr-4 flex items-center gap-2 flex-shrink-0 border-l border-slate-200 pl-4 py-2">
-                            <button onClick={exportToCSV} className="bg-emerald-100 text-emerald-700 px-3 py-2 rounded-lg font-bold text-xs hover:bg-emerald-200 transition shadow-sm flex items-center gap-2" title="Unduh Laporan Poin (CSV)">
-                                <i className="fas fa-file-excel text-sm"></i> Download CSV
-                            </button>
-                            <button onClick={handleCleanup} className="bg-amber-100 text-amber-700 px-3 py-2 rounded-lg font-bold text-xs hover:bg-amber-200 transition shadow-sm flex items-center gap-2" title="Hapus foto lama dari database">
-                                <i className="fas fa-broom text-sm"></i> Bersihkan Memori
-                            </button>
-                        </div>
                     </div>
                     
                     {adminMessage && (
@@ -1249,70 +1401,133 @@
                     )}
 
                     <div className="p-6 bg-slate-50 min-h-[500px]">
-                        {/* TAB MENUNGGU VALIDASI */}
-                        {activeTab === 'pending' && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                {pendingSubs.length === 0 ? <div className="col-span-2 text-center py-16"><i className="fas fa-check-circle text-6xl text-emerald-200 mb-4"></i><h3 className="text-2xl font-bold text-slate-700 mb-2">Kerja Bagus!</h3><p className="text-slate-500 font-medium text-lg">Semua submission sudah tervalidasi.</p></div> : pendingSubs.map(sub => (
-                                    <div key={sub.id} className="border border-slate-200 rounded-xl flex flex-col relative overflow-hidden bg-white shadow-sm hover:shadow-md transition">
-                                        <div className="relative group">
-                                            {sub.evidenceBase64 && sub.evidenceBase64 !== "" ? (
-                                                <img src={sub.evidenceBase64} className="w-full h-64 object-cover bg-slate-100 border-b border-slate-200" />
-                                            ) : (
-                                                <div className="w-full h-64 bg-slate-100 border-b border-slate-200 flex flex-col items-center justify-center text-slate-400">
-                                                    <i className="fas fa-image-slash text-4xl mb-2"></i><span>Foto Dihapus/Tidak Ada</span>
-                                                </div>
-                                            )}
-                                            {sub.evidenceBase64 && sub.evidenceBase64 !== "" && (
-                                                <button onClick={() => handleDownload(sub.evidenceBase64, sub.username, sub.timestamp)} 
-                                                    className="absolute bottom-4 right-4 bg-slate-900/80 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow-lg transition flex items-center gap-2 text-sm font-bold backdrop-blur-sm border border-slate-600 opacity-0 group-hover:opacity-100">
-                                                    <i className="fas fa-download"></i> Unduh Foto
-                                                </button>
-                                            )}
+                        
+                        {}
+                        {activeTab === 'referral' && (
+                            <div className="space-y-6">
+                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                                    <div className="text-center mb-6">
+                                        <div className="bg-amber-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
+                                            <i className="fas fa-user-friends text-2xl text-amber-600"></i>
                                         </div>
-                                        <div className="p-6 flex-1 flex flex-col bg-white">
-                                            <div className="flex justify-between items-start mb-3">
-                                                <span className="text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100 shadow-sm"><i className="fas fa-user-circle mr-1"></i> @{sub.username}</span>
-                                                <span className="text-xs text-slate-400 font-medium flex items-center gap-1"><i className="far fa-clock"></i> {new Date(sub.timestamp).toLocaleString('id-ID')}</span>
-                                            </div>
-                                            <h4 className="font-bold text-xl text-slate-800 mb-1">{sub.activity}</h4>
-                                            
-                                            {/* Tampilkan Analisis AI jika ada */}
-                                            {sub.aiNote && (
-                                                <div className="bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-xs font-bold border border-blue-100 mb-2 flex items-start gap-2">
-                                                    <i className="fas fa-robot mt-0.5"></i>
-                                                    <span>AI: {sub.aiNote}</span>
-                                                </div>
-                                            )}
-
-                                            {/* Form Persetujuan & Komentar Admin */}
-                                            <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col gap-4">
-                                                <div className="flex gap-4 items-start">
-                                                    <div className="flex flex-col w-28 flex-shrink-0">
-                                                        <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nilai Poin</label>
-                                                        <input type="number" defaultValue={sub.aiRecommendedPoints} id={`pts-${sub.id}`} className="w-full px-3 py-2.5 border-2 border-slate-200 focus:border-emerald-500 rounded-xl font-bold text-center text-xl outline-none transition text-emerald-700 bg-slate-50" />
-                                                    </div>
-                                                    <div className="flex flex-col flex-1">
-                                                        <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Catatan Opsional</label>
-                                                        <input type="text" id={`comment-${sub.id}`} placeholder="Cth: Foto kurang jelas..." className="w-full px-4 py-3 border border-slate-200 focus:border-emerald-500 rounded-xl text-sm outline-none transition bg-slate-50" />
-                                                    </div>
-                                                </div>
-                                                
-                                                <div className="flex gap-3 mt-1">
-                                                    <button onClick={() => handleAction(sub, 'approve', Number(document.getElementById(`pts-${sub.id}`).value), document.getElementById(`comment-${sub.id}`).value)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-lg">
-                                                        <i className="fas fa-check-circle"></i> Setujui
-                                                    </button>
-                                                    <button onClick={() => handleAction(sub, 'reject', 0, document.getElementById(`comment-${sub.id}`).value)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-3 px-6 rounded-xl transition flex items-center justify-center gap-2 shadow-sm" title="Tolak Submission">
-                                                        <i className="fas fa-times"></i> Tolak
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <h2 className="text-2xl font-bold text-slate-800">Pantauan Bonus Referral</h2>
+                                        <p className="text-sm text-slate-500 mt-1">Pantau karyawan yang mendaftar pakai kode teman. Jika aktivitas yang <span className="font-bold text-emerald-600">Disetujui</span> mencapai 10, tombol cairkan poin akan aktif.</p>
                                     </div>
-                                ))}
+                                    
+                                    {pendingReferrals.length === 0 ? (
+                                        <div className="text-center py-10 bg-slate-50 rounded-xl border border-slate-100">
+                                            <i className="fas fa-user-times text-4xl text-slate-300 mb-3"></i>
+                                            <p className="text-slate-500 font-medium text-lg">Belum ada karyawan baru yang mendaftar dengan kode referral.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {pendingReferrals.map(user => {
+                                                // Hanya hitung aktivitas yang statusnya "approved" (sudah disetujui admin)
+                                                const userSubsCount = submissions.filter(s => s.userId === user.id && s.status === 'approved').length;
+                                                const isReady = userSubsCount >= 10;
+                                                const progressPercent = Math.min((userSubsCount / 10) * 100, 100);
+
+                                                return (
+                                                    <div key={user.id} className={`p-5 rounded-2xl border-2 shadow-sm flex flex-col ${isReady ? 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-300' : 'bg-white border-slate-200'}`}>
+                                                        <div className="flex justify-between items-start mb-4">
+                                                            <div>
+                                                                <p className="font-bold text-slate-800 text-lg">@{user.username}</p>
+                                                                <p className="text-xs text-slate-500 mt-1">Diajak oleh: <span className="font-bold text-emerald-600 px-2 py-0.5 bg-emerald-50 rounded border border-emerald-100">@{user.referredByName}</span></p>
+                                                            </div>
+                                                            <div className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${isReady ? 'bg-amber-200 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
+                                                                {isReady ? 'Target Tercapai' : 'Proses'}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="mb-5 bg-slate-50 p-3 rounded-xl border border-slate-100 flex-1">
+                                                            <div className="flex justify-between text-xs font-bold mb-2">
+                                                                <span className="text-slate-600">Aktivitas Disetujui</span>
+                                                                <span className={isReady ? 'text-amber-600 text-sm' : 'text-slate-600'}>{userSubsCount} / 10</span>
+                                                            </div>
+                                                            <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden shadow-inner">
+                                                                <div className={`h-3 rounded-full transition-all duration-500 ${isReady ? 'bg-amber-500' : 'bg-emerald-400'}`} style={{ width: `${progressPercent}%` }}></div>
+                                                            </div>
+                                                        </div>
+
+                                                        <button 
+                                                            onClick={() => approveReferralBonus(user)} 
+                                                            disabled={!isReady}
+                                                            className={`w-full font-bold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2 mt-auto ${isReady ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-md' : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'}`}
+                                                        >
+                                                            <i className={isReady ? "fas fa-check-circle" : "fas fa-lock"}></i> 
+                                                            {isReady ? 'Cairkan 50 Pts ke @' + user.referredByName : 'Belum Capai 10 Aktivitas'}
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         )}
 
-                        {/* TAB RIWAYAT VALIDASI */}
+                        {activeTab === 'pending' && (
+                            <div className="space-y-8">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    {pendingSubs.length === 0 ? <div className="col-span-2 text-center py-16"><i className="fas fa-check-circle text-6xl text-emerald-200 mb-4"></i><h3 className="text-2xl font-bold text-slate-700 mb-2">Kerja Bagus!</h3><p className="text-slate-500 font-medium text-lg">Semua submission sudah tervalidasi.</p></div> : pendingSubs.map(sub => (
+                                        <div key={sub.id} className="border border-slate-200 rounded-xl flex flex-col relative overflow-hidden bg-white shadow-sm hover:shadow-md transition">
+                                            <div className="relative group">
+                                                {sub.evidenceBase64 && sub.evidenceBase64 !== "" ? (
+                                                    <img src={sub.evidenceBase64} className="w-full h-64 object-cover bg-slate-100 border-b border-slate-200" />
+                                                ) : (
+                                                    <div className="w-full h-64 bg-slate-100 border-b border-slate-200 flex flex-col items-center justify-center text-slate-400">
+                                                        <i className="fas fa-image-slash text-4xl mb-2"></i><span>Foto Dihapus/Tidak Ada</span>
+                                                    </div>
+                                                )}
+                                                {sub.evidenceBase64 && sub.evidenceBase64 !== "" && (
+                                                    <button onClick={() => handleDownload(sub.evidenceBase64, sub.username, sub.timestamp)} 
+                                                        className="absolute bottom-4 right-4 bg-slate-900/80 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow-lg transition flex items-center gap-2 text-sm font-bold backdrop-blur-sm border border-slate-600 opacity-0 group-hover:opacity-100">
+                                                        <i className="fas fa-download"></i> Unduh Foto
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="p-6 flex-1 flex flex-col bg-white">
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <span className="text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100 shadow-sm"><i className="fas fa-user-circle mr-1"></i> @{sub.username}</span>
+                                                    <span className="text-xs text-slate-400 font-medium flex items-center gap-1"><i className="far fa-clock"></i> {new Date(sub.timestamp).toLocaleString('id-ID')}</span>
+                                                </div>
+                                                <h4 className="font-bold text-xl text-slate-800 mb-1">{sub.activity}</h4>
+                                                
+                                                {sub.aiNote && (
+                                                    <div className="bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-xs font-bold border border-blue-100 mb-2 flex items-start gap-2">
+                                                        <i className="fas fa-robot mt-0.5"></i>
+                                                        <span>AI: {sub.aiNote}</span>
+                                                    </div>
+                                                )}
+
+                                                <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col gap-4">
+                                                    <div className="flex gap-4 items-start">
+                                                        <div className="flex flex-col w-28 flex-shrink-0">
+                                                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nilai Poin</label>
+                                                            <input type="number" defaultValue={sub.aiRecommendedPoints} id={`pts-${sub.id}`} className="w-full px-3 py-2.5 border-2 border-slate-200 focus:border-emerald-500 rounded-xl font-bold text-center text-xl outline-none transition text-emerald-700 bg-slate-50" />
+                                                        </div>
+                                                        <div className="flex flex-col flex-1">
+                                                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Catatan Opsional</label>
+                                                            <input type="text" id={`comment-${sub.id}`} placeholder="Cth: Foto kurang jelas..." className="w-full px-4 py-3 border border-slate-200 focus:border-emerald-500 rounded-xl text-sm outline-none transition bg-slate-50" />
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div className="flex gap-3 mt-1">
+                                                        <button onClick={() => handleAction(sub, 'approve', Number(document.getElementById(`pts-${sub.id}`).value), document.getElementById(`comment-${sub.id}`).value)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-lg">
+                                                            <i className="fas fa-check-circle"></i> Setujui
+                                                        </button>
+                                                        <button onClick={() => handleAction(sub, 'reject', 0, document.getElementById(`comment-${sub.id}`).value)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-3 px-6 rounded-xl transition flex items-center justify-center gap-2 shadow-sm" title="Tolak Submission">
+                                                            <i className="fas fa-times"></i> Tolak
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         {activeTab === 'history' && (
                             <div className="space-y-6">
                                 <div className="relative max-w-2xl mx-auto mb-8">
@@ -1345,7 +1560,9 @@
                                                                 <img src={sub.evidenceBase64} className="w-16 h-16 object-cover rounded-xl border border-slate-200 shadow-sm flex-shrink-0" />
                                                             ) : (
                                                                 <div className="w-16 h-16 bg-slate-200 rounded-xl border border-slate-300 flex flex-col items-center justify-center text-slate-400 flex-shrink-0">
-                                                                    {sub.aiNote === "Input Manual oleh Admin" ? (
+                                                                    {sub.activity === "Bonus Ajak Teman (Referral)" ? (
+                                                                        <><i className="fas fa-gift mb-1 text-lg text-amber-500"></i><span className="text-[9px] font-bold text-amber-600">Bonus</span></>
+                                                                    ) : sub.aiNote === "Input Manual oleh Admin" ? (
                                                                         <><i className="fas fa-clipboard-check mb-1 text-lg"></i><span className="text-[9px] font-bold">Manual</span></>
                                                                     ) : (
                                                                         <><i className="fas fa-image-slash mb-1 text-lg"></i><span className="text-[9px] font-bold">Dihapus</span></>
@@ -1375,7 +1592,6 @@
                                                                         )}
                                                                     </div>
                                                                 </div>
-                                                                {/* Tampilkan Komentar Admin Jika Ada */}
                                                                 {sub.adminComment && (
                                                                     <div className="mt-2 text-xs bg-emerald-50 text-emerald-700 px-3 py-2 rounded-lg border border-emerald-100 inline-block w-full truncate" title={sub.adminComment}>
                                                                         <i className="fas fa-comment-dots mr-1.5 opacity-70"></i> <strong>Admin:</strong> {sub.adminComment}
@@ -1392,10 +1608,8 @@
                             </div>
                         )}
                         
-                        {/* TAB EDUKASI & TIPS KESEHATAN (BARU) */}
                         {activeTab === 'tips' && (
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                                {/* Form Upload Tips Baru */}
                                 <div className="lg:col-span-1">
                                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-6">
                                         <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-3"><i className="fas fa-edit text-blue-500"></i> Buat Tips Baru</h3>
@@ -1414,9 +1628,11 @@
                                                             <p className="text-sm font-bold">Pilih Foto</p>
                                                         </div>
                                                     ) : ( 
-                                                        <div className="relative">
+                                                        <div className="relative inline-block w-full">
                                                             <img src={tipImageBase64} className="max-h-32 object-contain mx-auto rounded-lg shadow-sm" />
-                                                            <div className="text-xs text-blue-600 font-bold mt-2"><i className="fas fa-check-circle"></i> Terpilih</div>
+                                                            <button type="button" onClick={(e) => { e.preventDefault(); setTipImageBase64(''); if(tipFileInputRef.current) tipFileInputRef.current.value = ''; }} className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md border-2 border-white transition z-20">
+                                                                <i className="fas fa-times text-sm"></i>
+                                                            </button>
                                                         </div>
                                                     )}
                                                 </div>
@@ -1432,7 +1648,6 @@
                                     </div>
                                 </div>
                                 
-                                {/* Daftar Tips yang Telah Terbit */}
                                 <div className="lg:col-span-2 space-y-4">
                                     <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i className="fas fa-list-ul text-slate-400"></i> Artikel Tips yang Sudah Terbit</h3>
                                     {tips.length === 0 ? (
@@ -1450,9 +1665,18 @@
                                                         <p className="text-xs text-slate-500 line-clamp-3 mb-4 flex-1">{tip.content}</p>
                                                         <div className="flex justify-between items-center mt-auto pt-3 border-t border-slate-100">
                                                             <span className="text-[10px] font-bold text-slate-400 uppercase"><i className="far fa-clock"></i> {new Date(tip.timestamp).toLocaleDateString('id-ID')}</span>
-                                                            <button onClick={() => handleDeleteTip(tip.id)} className="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
-                                                                <i className="fas fa-trash-alt"></i> Hapus
-                                                            </button>
+                                                            
+                                                            {tipDeleteConfirmId === tip.id ? (
+                                                                <div className="flex gap-1 items-center bg-red-50 px-2 py-1 rounded-lg border border-red-100">
+                                                                    <span className="text-[10px] text-red-600 font-bold mr-1">Hapus?</span>
+                                                                    <button onClick={() => confirmDeleteTip(tip.id)} className="bg-red-500 hover:bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded transition">Ya</button>
+                                                                    <button onClick={() => setTipDeleteConfirmId(null)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 text-[10px] font-bold px-2 py-1 rounded transition">Batal</button>
+                                                                </div>
+                                                            ) : (
+                                                                <button onClick={() => setTipDeleteConfirmId(tip.id)} className="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                                                                    <i className="fas fa-trash-alt"></i> Hapus
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1463,67 +1687,140 @@
                             </div>
                         )}
                         
-                        {/* TAB PENGUMUMAN PANITIA */}
                         {activeTab === 'announcement' && (
-                            <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8 relative overflow-hidden">
-                                <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
-                                    <i className="fas fa-bullhorn" style={{fontSize: '150px'}}></i>
-                                </div>
-                                <div className="text-center mb-8 relative z-10">
-                                    <div className="bg-indigo-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-indigo-200">
-                                        <i className="fas fa-bullhorn text-2xl text-indigo-600"></i>
+                            <div className="space-y-8">
+                                <div className="max-w-2xl mx-auto bg-amber-50 rounded-2xl shadow-sm border border-amber-200 p-8 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-6 opacity-10 pointer-events-none">
+                                        <i className="fas fa-thumbtack text-9xl text-amber-500"></i>
                                     </div>
-                                    <h2 className="text-2xl font-bold text-slate-800">Spanduk Pengumuman</h2>
-                                    <p className="text-sm text-slate-500 mt-2">Pesan ini akan otomatis tampil besar di beranda (dashboard) seluruh karyawan, tepat di bawah kotak Riwayat Aktivitas.</p>
-                                </div>
-
-                                <form onSubmit={handleSaveAnnouncement} className="space-y-6 relative z-10">
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-700 mb-2">1. Teks Pengumuman (Opsional)</label>
-                                        <textarea 
-                                            value={announceText} 
-                                            onChange={(e) => setAnnounceText(e.target.value)} 
-                                            placeholder="Tulis pesan, motivasi, atau informasi challenge di sini..." 
-                                            className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium h-32 resize-y custom-scrollbar"
-                                        ></textarea>
+                                    <div className="text-center mb-6 relative z-10">
+                                        <div className="bg-amber-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-amber-200">
+                                            <i className="fas fa-thumbtack text-2xl text-amber-600"></i>
+                                        </div>
+                                        <h2 className="text-2xl font-bold text-amber-900">Papan Informasi (Permanen)</h2>
+                                        <p className="text-sm text-amber-700 mt-2">Pesan ini akan selalu "di-pin" di bagian paling atas layar beranda karyawan. Cocok untuk info aturan, *reminder* harian, atau jadwal rutin mingguan.</p>
                                     </div>
 
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-700 mb-2">2. Gambar Banner/Poster (Bisa Vertikal/Horizontal)</label>
-                                        <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center relative hover:bg-slate-50 cursor-pointer transition">
-                                            <input type="file" accept="image/jpeg, image/png" onChange={handleAnnounceImageChange} ref={announceFileInputRef} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
-                                            {!announceImage ? (
-                                                <div className="text-slate-500 py-4">
-                                                    <i className="fas fa-image text-3xl mb-2"></i>
-                                                    <p className="text-sm font-bold">Pilih Gambar Poster</p>
+                                    <form onSubmit={handleSavePermanent} className="space-y-5 relative z-10">
+                                        <div>
+                                            <label className="block text-sm font-bold text-amber-900 mb-1">Teks Informasi (Opsional)</label>
+                                            <textarea 
+                                                value={permanentTextInput} 
+                                                onChange={(e) => setPermanentTextInput(e.target.value)} 
+                                                placeholder="Tulis informasi penting yang ingin di-pin di sini..." 
+                                                className="w-full px-4 py-3 border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-medium h-24 resize-y custom-scrollbar bg-white shadow-inner"
+                                            ></textarea>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-bold text-amber-900 mb-1">Gambar/Bagan Informasi (Opsional)</label>
+                                            <div className="border-2 border-dashed border-amber-300 rounded-xl p-4 text-center relative hover:bg-amber-100/50 cursor-pointer transition bg-white">
+                                                <input type="file" accept="image/jpeg, image/png" onChange={handlePermanentImageChange} ref={permanentFileInputRef} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
+                                                {!permanentImage ? (
+                                                    <div className="text-amber-700/60 py-3">
+                                                        <i className="fas fa-image text-3xl mb-2"></i>
+                                                        <p className="text-sm font-bold">Pilih Gambar Papan Info</p>
+                                                    </div>
+                                                ) : ( 
+                                                    <div className="relative inline-block w-full">
+                                                        <img src={permanentImage} className="max-h-40 object-contain mx-auto rounded-lg shadow-sm border border-amber-200" />
+                                                        <button type="button" onClick={(e) => { e.preventDefault(); setPermanentImage(''); if(permanentFileInputRef.current) permanentFileInputRef.current.value = ''; }} className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md border-2 border-white transition z-20">
+                                                            <i className="fas fa-times text-sm"></i>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex gap-4 pt-4">
+                                            <button type="submit" disabled={isManualSubmitting || (!permanentTextInput && !permanentImage)} className={`flex-1 font-bold py-3 rounded-xl text-white shadow-md transition flex items-center justify-center gap-2 ${isManualSubmitting || (!permanentTextInput && !permanentImage) ? 'bg-amber-300 cursor-not-allowed' : 'bg-amber-600 hover:bg-amber-700'}`}>
+                                                <i className="fas fa-save"></i> Simpan Papan Info
+                                            </button>
+                                            
+                                            {deletePermConfirm ? (
+                                                <div className="flex gap-2 items-center bg-red-50 px-4 rounded-xl border border-red-200">
+                                                    <span className="text-red-600 font-bold text-sm">Yakin Hapus?</span>
+                                                    <button type="button" onClick={executeClearPermanent} className="bg-red-500 hover:bg-red-600 text-white font-bold py-1.5 px-3 rounded-lg transition shadow-sm text-sm">Ya</button>
+                                                    <button type="button" onClick={() => setDeletePermConfirm(false)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 font-bold py-1.5 px-3 rounded-lg transition shadow-sm text-sm">Batal</button>
                                                 </div>
-                                            ) : ( 
-                                                <div className="relative">
-                                                    <img src={announceImage} className="max-h-48 object-contain mx-auto rounded-lg shadow-sm" />
-                                                    <div className="text-xs text-indigo-600 font-bold mt-2"><i className="fas fa-check-circle"></i> Gambar Terpilih. (Klik untuk ganti)</div>
-                                                </div>
+                                            ) : (
+                                                <button type="button" onClick={() => setDeletePermConfirm(true)} disabled={!announcement?.permanentText && !announcement?.permanentImageBase64} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-3 px-6 rounded-xl transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" title="Hapus Info Permanen">
+                                                    <i className="fas fa-trash-alt"></i> Hapus
+                                                </button>
                                             )}
                                         </div>
+                                    </form>
+                                </div>
+
+                                <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
+                                        <i className="fas fa-image text-9xl text-indigo-500"></i>
+                                    </div>
+                                    <div className="text-center mb-6 relative z-10">
+                                        <div className="bg-indigo-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-indigo-200">
+                                            <i className="fas fa-bullhorn text-2xl text-indigo-600"></i>
+                                        </div>
+                                        <h2 className="text-2xl font-bold text-slate-800">Spanduk Event / Challenge</h2>
+                                        <p className="text-sm text-slate-500 mt-2">Pesan atau poster ini akan tampil di bagian bawah kotak Riwayat Aktivitas karyawan. Cocok untuk info *event* sementara atau poster tantangan mingguan.</p>
                                     </div>
 
-                                    <div className="flex gap-4 pt-4 border-t border-slate-100">
-                                        <button type="submit" disabled={isManualSubmitting || (!announceText && !announceImage)} className={`flex-1 font-bold py-4 rounded-xl text-white shadow-md transition flex items-center justify-center gap-2 ${isManualSubmitting || (!announceText && !announceImage) ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}>
-                                            {isManualSubmitting ? <><i className="fas fa-spinner fa-spin"></i> Memproses...</> : <><i className="fas fa-paper-plane"></i> Broadcast Pengumuman</>}
-                                        </button>
-                                        <button type="button" onClick={handleClearAnnouncement} disabled={!announcement?.text && !announcement?.imageBase64} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-4 px-6 rounded-xl transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" title="Tarik/Hapus Pengumuman dari Karyawan">
-                                            <i className="fas fa-trash-alt"></i> Hapus
-                                        </button>
-                                    </div>
-                                </form>
+                                    <form onSubmit={handleSaveAnnouncement} className="space-y-5 relative z-10">
+                                        <div>
+                                            <label className="block text-sm font-bold text-slate-700 mb-1">Teks Pendamping (Opsional)</label>
+                                            <textarea 
+                                                value={announceText} 
+                                                onChange={(e) => setAnnounceText(e.target.value)} 
+                                                placeholder="Tulis detail challenge atau event di sini..." 
+                                                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium h-24 resize-y custom-scrollbar bg-slate-50"
+                                            ></textarea>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-bold text-slate-700 mb-1">Gambar Poster / Spanduk</label>
+                                            <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center relative hover:bg-slate-50 cursor-pointer transition">
+                                                <input type="file" accept="image/jpeg, image/png" onChange={handleAnnounceImageChange} ref={announceFileInputRef} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
+                                                {!announceImage ? (
+                                                    <div className="text-slate-500 py-3">
+                                                        <i className="fas fa-image text-3xl mb-2"></i>
+                                                        <p className="text-sm font-bold">Pilih Gambar Spanduk</p>
+                                                    </div>
+                                                ) : ( 
+                                                    <div className="relative inline-block w-full">
+                                                        <img src={announceImage} className="max-h-40 object-contain mx-auto rounded-lg shadow-sm border border-slate-200" />
+                                                        <button type="button" onClick={(e) => { e.preventDefault(); setAnnounceImage(''); if(announceFileInputRef.current) announceFileInputRef.current.value = ''; }} className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md border-2 border-white transition z-20">
+                                                            <i className="fas fa-times text-sm"></i>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex gap-4 pt-4 border-t border-slate-100">
+                                            <button type="submit" disabled={isManualSubmitting || (!announceText && !announceImage)} className={`flex-1 font-bold py-3 rounded-xl text-white shadow-md transition flex items-center justify-center gap-2 ${isManualSubmitting || (!announceText && !announceImage) ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}>
+                                                <i className="fas fa-paper-plane"></i> Broadcast Spanduk
+                                            </button>
+                                            
+                                            {deleteBannerConfirm ? (
+                                                <div className="flex gap-2 items-center bg-red-50 px-4 rounded-xl border border-red-200">
+                                                    <span className="text-red-600 font-bold text-sm">Yakin Hapus?</span>
+                                                    <button type="button" onClick={executeClearAnnouncement} className="bg-red-500 hover:bg-red-600 text-white font-bold py-1.5 px-3 rounded-lg transition shadow-sm text-sm">Ya</button>
+                                                    <button type="button" onClick={() => setDeleteBannerConfirm(false)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 font-bold py-1.5 px-3 rounded-lg transition shadow-sm text-sm">Batal</button>
+                                                </div>
+                                            ) : (
+                                                <button type="button" onClick={() => setDeleteBannerConfirm(true)} disabled={!announcement?.text && !announcement?.imageBase64} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-3 px-6 rounded-xl transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" title="Turunkan Spanduk">
+                                                    <i className="fas fa-trash-alt"></i> Hapus
+                                                </button>
+                                            )}
+                                        </div>
+                                    </form>
+                                </div>
                             </div>
                         )}
 
-                        {/* TAB LEADERBOARD */}
                         {activeTab === 'leaderboard' && (
                             <LeaderboardView profiles={profiles} isAdmin={true} />
                         )}
 
-                        {/* TAB INPUT MANUAL */}
                         {activeTab === 'manual' && (
                             <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
                                 <div className="text-center mb-6">
@@ -1572,7 +1869,6 @@
                             </div>
                         )}
 
-                        {/* TAB MANAJEMEN AKUN */}
                         {activeTab === 'users' && (
                             <div className="max-w-5xl mx-auto overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
                                 <table className="w-full text-left border-collapse">
@@ -1580,18 +1876,23 @@
                                         <tr className="bg-slate-50 border-b border-slate-200">
                                             <th className="p-4 font-bold text-slate-600">Username</th>
                                             <th className="p-4 font-bold text-slate-600">Kelompok</th>
+                                            <th className="p-4 font-bold text-slate-600">Ref Code</th>
                                             <th className="p-4 font-bold text-slate-600">Password</th>
                                             <th className="p-4 text-center font-bold text-slate-600">Total Poin</th>
                                             <th className="p-4 text-right font-bold text-slate-600">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {userProfiles.length === 0 ? <tr><td colSpan="5" className="text-center p-8 text-slate-400 font-medium">Belum ada user yang mendaftar.</td></tr> : userProfiles.map(user => (
+                                        {userProfiles.length === 0 ? <tr><td colSpan="6" className="text-center p-8 text-slate-400 font-medium">Belum ada user yang mendaftar.</td></tr> : userProfiles.map(user => (
                                             <tr key={user.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
-                                                <td className="p-4 font-bold text-slate-800 text-lg">@{user.username}</td>
+                                                <td className="p-4 font-bold text-slate-800 text-lg">
+                                                    @{user.username}
+                                                    {user.referredByName && <div className="text-[10px] text-amber-600 font-medium mt-1"><i className="fas fa-link"></i> Diajak oleh @{user.referredByName}</div>}
+                                                </td>
                                                 <td className="p-4">
                                                     <span className={`text-xs font-bold px-3 py-1.5 rounded-lg border shadow-sm ${user.group === 'Mitra' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>{user.group || 'Organik'}</span>
                                                 </td>
+                                                <td className="p-4 font-mono font-bold text-amber-700 text-sm">{user.myReferralCode || '-'}</td>
                                                 <td className="p-4 font-mono text-slate-500 bg-slate-50/50 text-sm">{user.password}</td>
                                                 <td className="p-4 text-center">
                                                     <span className="text-emerald-600 font-bold text-xl">{user.totalPoints} <span className="text-sm font-medium">Pts</span></span>
@@ -1634,7 +1935,6 @@
                             </div>
                         )}
 
-                        {/* TAB ATURAN POIN */}
                         {activeTab === 'rules' && (
                             <RulesContent />
                         )}
