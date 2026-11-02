@@ -179,6 +179,7 @@
 
                 try {
                     const generatedMyCode = cleanUsername.substring(0,3).toUpperCase() + Math.floor(1000 + Math.random() * 9000);
+                    const now = Date.now();
                     
                     const newProfileRef = profilesRef.push();
                     await newProfileRef.set({ 
@@ -190,7 +191,8 @@
                         myReferralCode: generatedMyCode,
                         referredBy: referrerProfile ? referrerProfile.id : null,
                         referredByName: referrerProfile ? referrerProfile.username : null,
-                        referralBonusPaid: false
+                        referralBonusPaid: false,
+                        createdAt: now
                     });
                     
                     setCurrentUser({ 
@@ -199,7 +201,8 @@
                         role: 'user', 
                         group: userGroup, 
                         totalPoints: 0,
-                        myReferralCode: generatedMyCode 
+                        myReferralCode: generatedMyCode,
+                        createdAt: now
                     });
                     
                     setView('dashboard');
@@ -321,75 +324,149 @@
                         <p className="text-slate-500 mt-2">Pelajari cara mengumpulkan poin maksimal setiap harinya!</p>
                     </div>
                     
-                    {/* Gambar-gambar langsung disusun ke bawah (100% utuh, tidak terpotong) */}
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/BvPtSDg/aktifitas-fisik.jpg" alt="Aktivitas Fisik" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/6wD2Zg9/Panduan-Utama-1.png" alt="Panduan Utama 1" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/pBfjpH8V/pola-makan-sehat.jpg" alt="Pola Makan Sehat" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/3s6D5K1/Panduan-Utama-2.png" alt="Panduan Utama 2" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/v6jXxPDJ/minum-air.jpg" alt="Minum Air" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/Wc633gC/Aktivitas-Fisik-Scoring.png" alt="Aktivitas Fisik Scoring" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/M579rc5d/tidur.jpg" alt="Tidur dan Pemulihan" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/y5yM81z/Pola-Makan-Sehat-Scoring.png" alt="Pola Makan Sehat Scoring" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/ymGVgbr1/partisipasi.jpg" alt="Partisipasi Program" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/zXqGk1H/Minum-Air-Scoring.png" alt="Minum Air Scoring" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/Mk2kPrLf/bonus.jpg" alt="Bonus Poin" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/60qMv6D/Tidur-dan-Pemulihan-Scoring.png" alt="Tidur dan Pemulihan Scoring" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/Dgw6SM60/evaluasi.jpg" alt="Evaluasi Tahunan" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/6sDq7qY/Partisipasi-Program-Scoring.png" alt="Partisipasi Program Scoring" className="w-full h-auto block" />
                     </div>
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                        <img src="https://i.ibb.co.com/d08dZgjj/penalty.jpg" alt="Penalti" className="w-full h-auto block" />
+                        <img src="https://i.ibb.co/8Y4qB1s/Bonus-Poin.png" alt="Bonus Poin" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co/7X0G13w/Evaluasi-Tahunan.png" alt="Evaluasi Tahunan" className="w-full h-auto block" />
+                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <img src="https://i.ibb.co/0XwG3gD/Penalti.png" alt="Penalti" className="w-full h-auto block" />
                     </div>
                 </div>
             );
         }
 
-        function LeaderboardView({ profiles, isAdmin }) {
-            let organikUsers = profiles.filter(p => p.role === 'user' && p.group !== 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
-            let mitraUsers = profiles.filter(p => p.role === 'user' && p.group === 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
+        // Leaderboard dengan dukungan Hall of Fame, Pemisahan Tab, dan Tombol Set Pemenang
+        function LeaderboardView({ profiles, isAdmin, db, viewMode = 'active' }) {
+            const [confirmParams, setConfirmParams] = useState(null);
 
-            if (!isAdmin) {
+            const handleActionClick = (userId, username, title, action) => {
+                setConfirmParams({ userId, username, title, action });
+            };
+
+            const executeConfirm = async () => {
+                if(!confirmParams || !db) return;
+                try {
+                    const { userId, title, action } = confirmParams;
+                    if(action === 'set') {
+                        await db.ref('data/profiles/' + userId).update({ winnerTitle: title });
+                    } else {
+                        await db.ref('data/profiles/' + userId).update({ winnerTitle: null });
+                    }
+                } catch(e) {
+                    console.log("Error updating winner", e);
+                }
+                setConfirmParams(null);
+            };
+
+            // Filter data
+            let filteredProfiles = profiles.filter(p => p.role === 'user');
+            
+            // Mode View: 
+            // - active: user biasa, sembunyikan yg sdh menang
+            // - hallOfFame: user biasa, tampilkan HANYA yg menang
+            // - all: admin, tampilkan semua, bedakan visualnya
+            
+            if (viewMode === 'active') {
+                filteredProfiles = filteredProfiles.filter(p => !p.winnerTitle);
+            } else if (viewMode === 'hallOfFame') {
+                filteredProfiles = filteredProfiles.filter(p => p.winnerTitle);
+            }
+
+            let organikUsers = filteredProfiles.filter(p => p.group !== 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
+            let mitraUsers = filteredProfiles.filter(p => p.group === 'Mitra').sort((a, b) => b.totalPoints - a.totalPoints);
+
+            // Pembatasan baris untuk Karyawan di tab Active
+            if (!isAdmin && viewMode === 'active') {
                 organikUsers = organikUsers.slice(0, 3);
                 mitraUsers = mitraUsers.slice(0, 2);
             }
 
             const renderTable = (users, type) => (
-                <div className="flex-1 min-w-[300px]">
+                <div className="flex-1 min-w-[300px] mb-6">
                     <div className={`p-4 font-bold text-white text-lg rounded-t-xl shadow-sm flex items-center justify-between ${type === 'Organik' ? 'bg-emerald-600' : 'bg-blue-600'}`}>
-                        <div><i className={`fas ${type === 'Organik' ? 'fa-leaf' : 'fa-handshake'} mr-2 text-xl`}></i> Top Rank {type}</div>
-                        <span className="text-xs bg-white/20 px-2 py-1 rounded font-medium shadow-inner">{isAdmin ? `Semua Data (${users.length})` : (type === 'Organik' ? 'Top 3 Teratas' : 'Top 2 Teratas')}</span>
+                        <div><i className={`fas ${type === 'Organik' ? 'fa-leaf' : 'fa-handshake'} mr-2 text-xl`}></i> {viewMode === 'hallOfFame' ? `Hall of Fame ${type}` : `Top Rank ${type}`}</div>
+                        <span className="text-xs bg-white/20 px-2 py-1 rounded font-medium shadow-inner">{isAdmin ? `Semua Data (${users.length})` : (viewMode === 'hallOfFame' ? 'Pemenang' : (type === 'Organik' ? 'Top 3 Teratas' : 'Top 2 Teratas'))}</span>
                     </div>
-                    <div className="bg-white border border-t-0 border-slate-200 rounded-b-xl overflow-hidden shadow-sm">
+                    <div className="bg-white border border-t-0 border-slate-200 rounded-b-xl overflow-hidden shadow-sm overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50 border-b border-slate-200">
                                     <th className="p-4 w-16 text-center font-bold text-slate-500 uppercase tracking-wider text-xs">Rank</th>
                                     <th className="p-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Username</th>
                                     <th className="p-4 text-right font-bold text-slate-500 uppercase tracking-wider text-xs">Poin</th>
+                                    {isAdmin && <th className="p-4 text-center font-bold text-slate-500 uppercase tracking-wider text-xs">Gelar Pemenang</th>}
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.length === 0 ? <tr><td colSpan="3" className="text-center p-8 text-slate-400 font-medium">Belum ada data skor.</td></tr> : users.map((user, idx) => {
-                                    const isOrganikTop = type === 'Organik' && idx < 3;
-                                    const isMitraTop = type === 'Mitra' && idx < 2;
+                                {users.length === 0 ? <tr><td colSpan={isAdmin ? "4" : "3"} className="text-center p-8 text-slate-400 font-medium">{viewMode === 'hallOfFame' ? 'Belum ada pemenang yang dinobatkan.' : 'Belum ada data.'}</td></tr> : users.map((user, idx) => {
+                                    
+                                    const isOrganikTop = type === 'Organik' && idx < 3 && viewMode === 'active';
+                                    const isMitraTop = type === 'Mitra' && idx < 2 && viewMode === 'active';
                                     const isTop = isOrganikTop || isMitraTop;
 
                                     let rankIcon = <span className="font-bold text-slate-400 text-lg">{idx + 1}</span>;
-                                    if (idx === 0) rankIcon = <i className="fas fa-medal text-yellow-500 text-2xl drop-shadow-sm" title="Juara 1"></i>;
-                                    else if (idx === 1) rankIcon = <i className="fas fa-medal text-slate-300 text-2xl drop-shadow-sm" title="Juara 2"></i>;
-                                    else if (idx === 2 && type === 'Organik') rankIcon = <i className="fas fa-medal text-amber-600 text-2xl drop-shadow-sm" title="Juara 3"></i>;
+                                    
+                                    if (viewMode === 'hallOfFame' || user.winnerTitle) {
+                                        rankIcon = <i className="fas fa-star text-amber-400 text-2xl drop-shadow-sm" title="Winner"></i>;
+                                    } else if (idx === 0) { rankIcon = <i className="fas fa-medal text-yellow-500 text-2xl drop-shadow-sm" title="Juara 1"></i>; }
+                                    else if (idx === 1) { rankIcon = <i className="fas fa-medal text-slate-300 text-2xl drop-shadow-sm" title="Juara 2"></i>; }
+                                    else if (idx === 2 && type === 'Organik') { rankIcon = <i className="fas fa-medal text-amber-600 text-2xl drop-shadow-sm" title="Juara 3"></i>; }
+
+                                    const isTargetOfConfirm = confirmParams?.userId === user.id;
 
                                     return (
-                                        <tr key={user.id} className={`border-b border-slate-100 transition ${isTop ? (type === 'Organik' ? 'bg-emerald-50/50 hover:bg-emerald-50' : 'bg-blue-50/50 hover:bg-blue-50') : 'hover:bg-slate-50'}`}>
+                                        <tr key={user.id} className={`border-b border-slate-100 transition ${isTop ? (type === 'Organik' ? 'bg-emerald-50/50 hover:bg-emerald-50' : 'bg-blue-50/50 hover:bg-blue-50') : user.winnerTitle ? 'bg-amber-50/30' : 'hover:bg-slate-50'}`}>
                                             <td className="p-4 text-center">{rankIcon}</td>
-                                            <td className={`p-4 font-bold text-lg ${isTop ? 'text-slate-800' : 'text-slate-600'}`}>@{user.username}</td>
-                                            <td className={`p-4 text-right font-bold text-lg ${isTop ? (type === 'Organik' ? 'text-emerald-700' : 'text-blue-700') : 'text-slate-500'}`}>{user.totalPoints}</td>
+                                            <td className={`p-4 font-bold text-lg ${isTop || user.winnerTitle ? 'text-slate-800' : 'text-slate-600'}`}>
+                                                @{user.username}
+                                                {user.winnerTitle && <span className="ml-2 inline-block bg-gradient-to-r from-amber-400 to-amber-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold uppercase shadow-sm tracking-wider"><i className="fas fa-crown mr-1"></i>{user.winnerTitle}</span>}
+                                            </td>
+                                            <td className={`p-4 text-right font-bold text-lg ${isTop || user.winnerTitle ? (type === 'Organik' ? 'text-emerald-700' : 'text-blue-700') : 'text-slate-500'}`}>{user.totalPoints}</td>
+                                            
+                                            {isAdmin && (
+                                                <td className="p-4 text-center whitespace-nowrap">
+                                                    {isTargetOfConfirm ? (
+                                                        <div className="flex gap-1 justify-center items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+                                                            <span className="text-[10px] font-bold text-slate-600 mr-1 uppercase">Yakin?</span>
+                                                            <button onClick={executeConfirm} className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded transition">Ya</button>
+                                                            <button onClick={() => setConfirmParams(null)} className="bg-slate-300 hover:bg-slate-400 text-slate-700 text-xs font-bold px-3 py-1 rounded transition">Batal</button>
+                                                        </div>
+                                                    ) : !user.winnerTitle ? (
+                                                        <div className="flex gap-1.5 justify-center">
+                                                            <button onClick={() => handleActionClick(user.id, user.username, 'Cycle 1', 'set')} className="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold px-2 py-1 rounded transition border border-amber-200" title="Jadikan Pemenang Cycle 1">C1</button>
+                                                            <button onClick={() => handleActionClick(user.id, user.username, 'Cycle 2', 'set')} className="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold px-2 py-1 rounded transition border border-amber-200" title="Jadikan Pemenang Cycle 2">C2</button>
+                                                            <button onClick={() => handleActionClick(user.id, user.username, 'Annual Winner', 'set')} className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold px-3 py-1 rounded transition shadow-sm border border-orange-600" title="Jadikan Pemenang Tahunan">Ann</button>
+                                                        </div>
+                                                    ) : (
+                                                        <button onClick={() => handleActionClick(user.id, user.username, null, 'remove')} className="bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold px-3 py-1.5 rounded transition border border-red-200">
+                                                            <i className="fas fa-times mr-1"></i> Cabut Gelar
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            )}
                                         </tr>
                                     );
                                 })}
@@ -409,6 +486,7 @@
 
         function UserDashboard({ currentUser, submissions, profiles, db, announcement, tips }) {
             const [userTab, setUserTab] = useState('aktivitas'); 
+            const [leaderboardTab, setLeaderboardTab] = useState('active'); // State untuk memisah klasemen vs hall of fame
 
             const [activityType, setActivityType] = useState('Aktivitas Fisik');
             const [imageBase64, setImageBase64] = useState('');
@@ -427,12 +505,14 @@
                 }
             }, [currentUser]);
 
-            const userProfiles = profiles ? profiles.filter(p => p.role === 'user' && p.group === (currentUser.group || 'Organik')).sort((a, b) => b.totalPoints - a.totalPoints) : [];
-            const currentUserRank = userProfiles.findIndex(p => p.id === currentUser.id) + 1;
+            // Hitung Rank untuk yang TIDAK punya gelar
+            const activeUserProfiles = profiles ? profiles.filter(p => p.role === 'user' && p.group === (currentUser.group || 'Organik') && !p.winnerTitle).sort((a, b) => b.totalPoints - a.totalPoints) : [];
+            const currentUserRank = activeUserProfiles.findIndex(p => p.id === currentUser.id) + 1;
             
             let clusterLabel = '';
-            if (currentUser.group === 'Mitra' && currentUserRank <= 2 && currentUserRank > 0) clusterLabel = '🏆 Top 2 Mitra';
-            else if (currentUser.group !== 'Mitra' && currentUserRank <= 3 && currentUserRank > 0) clusterLabel = '🏆 Top 3 Organik';
+            if (currentUser.winnerTitle) clusterLabel = `🏆 ${currentUser.winnerTitle}`;
+            else if (currentUser.group === 'Mitra' && currentUserRank <= 2 && currentUserRank > 0) clusterLabel = '🔥 Top 2 Mitra';
+            else if (currentUser.group !== 'Mitra' && currentUserRank <= 3 && currentUserRank > 0) clusterLabel = '🔥 Top 3 Organik';
 
             const handleImageChange = (e) => {
                 const file = e.target.files[0];
@@ -597,7 +677,20 @@
                     </div>
 
                     {userTab === 'panduan' && <RulesContent />}
-                    {userTab === 'leaderboard' && <LeaderboardView profiles={profiles} isAdmin={false} />}
+                    
+                    {userTab === 'leaderboard' && (
+                        <div className="space-y-6">
+                            <div className="flex justify-center bg-white rounded-xl shadow-sm border border-slate-200 p-1 mb-2 max-w-sm mx-auto">
+                                <button onClick={() => setLeaderboardTab('active')} className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${leaderboardTab === 'active' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}>
+                                    Klasemen Aktif
+                                </button>
+                                <button onClick={() => setLeaderboardTab('hallOfFame')} className={`flex-1 py-2 text-sm font-bold rounded-lg transition flex items-center justify-center gap-1 ${leaderboardTab === 'hallOfFame' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}>
+                                    <i className="fas fa-star"></i> Hall of Fame
+                                </button>
+                            </div>
+                            <LeaderboardView profiles={profiles} isAdmin={false} db={db} viewMode={leaderboardTab} />
+                        </div>
+                    )}
                     
                     {userTab === 'tips' && (
                         <div className="space-y-6">
@@ -643,7 +736,7 @@
                                         <div className="relative z-10">
                                             <div className="flex justify-between items-start mb-1">
                                                 <p className="text-emerald-100 font-medium">Total Poin Kamu</p>
-                                                {clusterLabel && <span className="bg-white text-emerald-800 px-3 py-1 rounded-lg text-xs font-bold shadow-sm">{clusterLabel}</span>}
+                                                {clusterLabel && <span className={`px-3 py-1 rounded-lg text-xs font-bold shadow-sm ${currentUser.winnerTitle ? 'bg-amber-400 text-amber-900 border border-amber-300' : 'bg-white text-emerald-800'}`}>{clusterLabel}</span>}
                                             </div>
                                             <div className="flex items-end gap-2 mt-2">
                                                 <h2 className="text-6xl font-bold tracking-tighter">{currentUser.totalPoints || 0}</h2>
@@ -801,7 +894,7 @@
                                         )}
                                     </div>
 
-                                    {/* --- PENGUMUMAN PERMANEN (KOTAK KUNING) DIPINDAH KE BAWAH --- */}
+                                    {/* --- PENGUMUMAN PERMANEN DAN EVENT --- */}
                                     {announcement && (announcement.permanentText || announcement.permanentImageBase64) && (
                                         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-sm relative overflow-hidden flex flex-col gap-3 mt-2">
                                             <div className="absolute top-0 right-0 p-3 opacity-10 pointer-events-none">
@@ -819,7 +912,6 @@
                                         </div>
                                     )}
 
-                                    {/* --- SPANDUK/BANNER EVENT (KOTAK BIRU) --- */}
                                     {announcement && (announcement.text || announcement.imageBase64) && (
                                         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6 shadow-md flex flex-col gap-4 relative overflow-hidden">
                                             <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
@@ -1422,7 +1514,6 @@
                                     ) : (
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             {pendingReferrals.map(user => {
-                                                // Hanya hitung aktivitas yang statusnya "approved" (sudah disetujui admin)
                                                 const userSubsCount = submissions.filter(s => s.userId === user.id && s.status === 'approved').length;
                                                 const isReady = userSubsCount >= 10;
                                                 const progressPercent = Math.min((userSubsCount / 10) * 100, 100);
@@ -1818,7 +1909,13 @@
                         )}
 
                         {activeTab === 'leaderboard' && (
-                            <LeaderboardView profiles={profiles} isAdmin={true} />
+                            <div className="space-y-6">
+                                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-amber-800 text-sm font-medium shadow-sm flex items-start gap-3">
+                                    <i className="fas fa-info-circle text-2xl text-amber-500"></i>
+                                    <p>Klik tombol <b>C1</b> (Cycle 1), <b>C2</b> (Cycle 2), atau <b>Ann</b> (Annual) untuk menobatkan pemenang. Karyawan yang mendapat gelar ini akan otomatis masuk ke <b>"Hall of Fame"</b> dan disembunyikan dari "Klasemen Aktif" di layar karyawan, agar karyawan lain bisa naik peringkat!</p>
+                                </div>
+                                <LeaderboardView profiles={profiles} isAdmin={true} db={db} viewMode="all" />
+                            </div>
                         )}
 
                         {activeTab === 'manual' && (
@@ -1869,8 +1966,9 @@
                             </div>
                         )}
 
+                        {}
                         {activeTab === 'users' && (
-                            <div className="max-w-5xl mx-auto overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                            <div className="max-w-6xl mx-auto overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="bg-slate-50 border-b border-slate-200">
@@ -1878,12 +1976,13 @@
                                             <th className="p-4 font-bold text-slate-600">Kelompok</th>
                                             <th className="p-4 font-bold text-slate-600">Ref Code</th>
                                             <th className="p-4 font-bold text-slate-600">Password</th>
+                                            <th className="p-4 font-bold text-slate-600 text-center">Tgl Daftar</th>
                                             <th className="p-4 text-center font-bold text-slate-600">Total Poin</th>
                                             <th className="p-4 text-right font-bold text-slate-600">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {userProfiles.length === 0 ? <tr><td colSpan="6" className="text-center p-8 text-slate-400 font-medium">Belum ada user yang mendaftar.</td></tr> : userProfiles.map(user => (
+                                        {userProfiles.length === 0 ? <tr><td colSpan="7" className="text-center p-8 text-slate-400 font-medium">Belum ada user yang mendaftar.</td></tr> : userProfiles.map(user => (
                                             <tr key={user.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
                                                 <td className="p-4 font-bold text-slate-800 text-lg">
                                                     @{user.username}
@@ -1894,6 +1993,11 @@
                                                 </td>
                                                 <td className="p-4 font-mono font-bold text-amber-700 text-sm">{user.myReferralCode || '-'}</td>
                                                 <td className="p-4 font-mono text-slate-500 bg-slate-50/50 text-sm">{user.password}</td>
+                                                
+                                                <td className="p-4 text-sm font-medium text-slate-500 text-center whitespace-nowrap">
+                                                    {user.createdAt ? new Date(user.createdAt).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-'}
+                                                </td>
+                                                
                                                 <td className="p-4 text-center">
                                                     <span className="text-emerald-600 font-bold text-xl">{user.totalPoints} <span className="text-sm font-medium">Pts</span></span>
                                                 </td>
